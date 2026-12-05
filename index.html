@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ديوان الكيلاني</title>
+<meta name="theme-color" content="#0E0D0A">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ديوان الكيلاني">
+<style>
+body{margin:0;background:#0E0D0A;color:#EDE6D4;font-family:-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center}
+.box{max-width:340px;width:100%;padding:24px}
+h1{font-size:24px;margin:0 0 6px;text-align:center;color:#E2BE6B}
+p.sub{color:#A79C85;font-size:14px;text-align:center;margin:0 0 22px}
+input{width:100%;box-sizing:border-box;padding:14px;font-size:17px;border:1px solid #2E2718;border-radius:12px;background:#191610;color:#EDE6D4;text-align:center}
+button{width:100%;margin-top:12px;padding:14px;font-size:17px;font-weight:600;color:#0E0D0A;background:#E2BE6B;border:0;border-radius:12px;cursor:pointer}
+.err{color:#D9A441;font-size:14px;text-align:center;min-height:20px;margin:10px 0 0}
+.note{color:#A79C85;font-size:13px;text-align:center;margin:18px 0 0}
+</style>
+</head>
+<body>
+<div class="box">
+  <img src="icon-192.png" alt="ديوان الكيلاني" width="72" height="72" style="display:block;margin:0 auto 16px;border-radius:18px">
+  <h1>ديوان الكيلاني</h1>
+  <p class="sub" id="msg">بيفتح...</p>
+</div>
+<script src="payload.js"></script>
+<script>
+var NB = window.NB || {};
+function b64d(s){var b=atob(s);var a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
+function render(html){document.open();document.write(html);document.close();}
+function say(t){var m=document.getElementById('msg');if(m)m.textContent=t;}
+var h = location.hash || '';
+var mm = /[#&]k=([A-Za-z0-9_-]+)/.exec(h);
+if (mm) { try { localStorage.setItem('nb_k', mm[1]); } catch(e) {} try { history.replaceState(null, '', location.pathname + location.search); } catch(e) {} }
+var cachedV = null, cachedP = null, key = null;
+try { cachedV = localStorage.getItem('nb_v'); cachedP = localStorage.getItem('nb_p'); key = localStorage.getItem('nb_k'); } catch(e) {}
+if (cachedP && cachedV === NB.v) {
+  window.addEventListener('load', function(){ render(cachedP); });
+} else if (key && NB.data) {
+  crypto.subtle.importKey('raw', new TextEncoder().encode(key), 'PBKDF2', false, ['deriveKey'])
+  .then(function(k){ return crypto.subtle.deriveKey({name:'PBKDF2', salt:b64d(NB.salt), iterations:600000, hash:'SHA-256'}, k, {name:'AES-GCM', length:256}, false, ['decrypt']); })
+  .then(function(k){ return crypto.subtle.decrypt({name:'AES-GCM', iv:b64d(NB.iv)}, k, b64d(NB.data)); })
+  .then(function(pt){
+    var html = new TextDecoder().decode(pt);
+    try { localStorage.setItem('nb_p', html); localStorage.setItem('nb_v', NB.v); } catch(e) {}
+    render(html);
+  })
+  .catch(function(){ try { localStorage.removeItem('nb_k'); } catch(e) {} say('اللينك الخاص مش صح أو اتغيّر. افتح اللينك الجديد اللي بعتهولك علاء.'); });
+} else {
+  window.addEventListener('load', function(){ say('الصفحة خاصة. افتح اللينك الخاص اللي بعتهولك علاء.'); });
+}
+if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
+</script>
+</body>
+</html>
