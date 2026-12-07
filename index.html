@@ -62,13 +62,6 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){retu
 function b64d(s){var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
 function fmt(s){ if(!s) return '—'; var d=new Date(s); if(isNaN(d.getTime())) return s; try{ return d.toLocaleString('ar-EG',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}); }catch(e){ return s.slice(0,16).replace('T',' '); } }
 
-function tryOne(pw, blob){
-  return crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey'])
-    .then(function(k){ return crypto.subtle.deriveKey({name:'PBKDF2', salt:b64d(blob.salt), iterations:600000, hash:'SHA-256'}, k, {name:'AES-GCM', length:256}, false, ['decrypt']); })
-    .then(function(k){ return crypto.subtle.decrypt({name:'AES-GCM', iv:b64d(blob.iv)}, k, b64d(blob.data)); })
-    .then(function(pt){ return new TextDecoder().decode(pt); });
-}
-function tryAll(pw, blobs){ var i=0; function next(){ if(i>=blobs.length) return Promise.reject(new Error('bad')); var b=blobs[i++]; return tryOne(pw,b).catch(next); } return next(); }
 function frame(html){ stage.innerHTML=''; var f=document.createElement('iframe'); f.setAttribute('title','ديوان الكيلاني'); f.srcdoc=html; stage.appendChild(f); }
 
 function mark(active){
@@ -134,18 +127,8 @@ function go(id){
   (CFG.sections||[]).forEach(function(x){ if (x.id === id) s = x; });
   if (!s) { dashboard(); return; }
   current = id; mark(id);
-  if (open[id]) { frame(open[id]); return; }
-  lockScreen(s);
+  openSection(s);
 }
-function lockScreen(s){
-  stage.innerHTML = '<div class="lock"><h2>' + esc(s.title) + '</h2><p>اكتب كلمة سر القسم.</p>'
-    + '<input id="pw" type="password" autocomplete="off" onkeydown="if(event.key===\'Enter\')doUnlock()">'
-    + '<button onclick="doUnlock()">دخول</button>'
-    + '<button class="back" onclick="go(\'home\')">رجوع للوحة</button>'
-    + '<p class="err" id="e"></p></div>';
-  var i = document.getElementById('pw'); if (i) i.focus();
-}
-function setErr(t){ var e = document.getElementById('e'); if (e) e.textContent = t; }
 function loadPayload(s){
   if (window.NB_SEC && window.NB_SEC.id === s.id) return Promise.resolve(window.NB_SEC);
   return new Promise(function(res, rej){
@@ -156,15 +139,11 @@ function loadPayload(s){
     document.body.appendChild(sc);
   });
 }
-function doUnlock(){
-  var el = document.getElementById('pw'); var pw = el ? el.value : '';
-  var s = null; (CFG.sections||[]).forEach(function(x){ if (x.id === current) s = x; });
-  if (!s) return;
-  if (!pw) { setErr('اكتب كلمة السر.'); return; }
-  setErr('بيفتح...');
-  loadPayload(s).then(function(pl){ return tryAll(pw, pl.blobs||[]); })
-    .then(function(html){ open[s.id] = html; frame(html); })
-    .catch(function(){ setErr('كلمة السر مش صح، أو الملف مش موجود.'); });
+function openSection(s){
+  if (open[s.id]) { frame(open[s.id]); return; }
+  stage.innerHTML = '<div class="wrap"><p class="sub">بيفتح...</p></div>';
+  loadPayload(s).then(function(pl){ open[s.id] = pl.html; frame(pl.html); })
+    .catch(function(){ stage.innerHTML = '<div class="wrap"><p class="sub">مش قادر يفتح القسم دلوقتي. جرب تحدّث الصفحة.</p></div>'; });
 }
 
 function boot(){
