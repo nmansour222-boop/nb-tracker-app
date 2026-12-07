@@ -33,15 +33,14 @@ html,body{margin:0;height:100%;background:#0E0D0A;color:#EDE6D4;font-family:-app
   <button id="b-masad" onclick="pick('masad')">مسعد</button>
 </div>
 <div id="stage"></div>
+<script src="alaa.js"></script>
 <script src="payload.js"></script>
 <script>
 var NB = window.NB || {};
+var AHTML = window.NB_A || '';
 var stage = document.getElementById('stage');
-var sec = 'alaa';
-var memM = null, keyA = null, cacheA = null, vA = null;
+var sec = 'alaa', memM = null;
 try { sec = localStorage.getItem('nb_sec') || 'alaa'; } catch (e) {}
-try { keyA = localStorage.getItem('nb_k'); cacheA = localStorage.getItem('nb_p'); vA = localStorage.getItem('nb_v'); } catch (e) {}
-
 function b64d(s){var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
 function tryOne(pw, blob){
   return crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey'])
@@ -56,11 +55,9 @@ function tryAll(pw, blobs){
 }
 function frame(html){ stage.innerHTML = ''; var f = document.createElement('iframe'); f.setAttribute('title', 'ديوان الكيلاني'); f.srcdoc = html; stage.appendChild(f); }
 function mark(){ document.getElementById('b-alaa').className = sec === 'alaa' ? 'on' : ''; document.getElementById('b-masad').className = sec === 'masad' ? 'on' : ''; }
-function lock(which){
-  var t = which === 'alaa' ? 'قسم علاء' : 'قسم مسعد';
-  var hint = which === 'alaa' ? 'اكتب كلمة سر قسم علاء، أو افتح اللينك الخاص.' : 'اكتب كلمة سر قسم مسعد.';
-  stage.innerHTML = '<div class="lock"><h2>' + t + '</h2><p>' + hint + '</p>' +
-    '<input id="pw" type="password" autocomplete="off" inputmode="text" onkeydown="if(event.key===\'Enter\')unlock()">' +
+function lock(){
+  stage.innerHTML = '<div class="lock"><h2>قسم مسعد</h2><p>اكتب كلمة سر قسم مسعد.</p>' +
+    '<input id="pw" type="password" autocomplete="off" onkeydown="if(event.key===\'Enter\')unlock()">' +
     '<button onclick="unlock()">دخول</button><p class="err" id="e"></p></div>';
   var i = document.getElementById('pw'); if (i) i.focus();
 }
@@ -69,33 +66,15 @@ function unlock(){
   var el = document.getElementById('pw'); var pw = el ? el.value : '';
   if (!pw) { setErr('اكتب كلمة السر.'); return; }
   setErr('بيفتح...');
-  var blobs = sec === 'alaa' ? (NB.alaa || []) : (NB.masad || []);
-  tryAll(pw, blobs).then(function(html){
-    if (sec === 'alaa') {
-      cacheA = html; vA = NB.v; keyA = pw;
-      try { localStorage.setItem('nb_p', html); localStorage.setItem('nb_v', NB.v); localStorage.setItem('nb_k', pw); } catch (e) {}
-    } else { memM = html; }
-    frame(html);
-  }).catch(function(){ setErr('كلمة السر مش صح.'); });
-}
-function openA(){
-  if (cacheA && vA === NB.v) { frame(cacheA); return; }
-  if (keyA) { setErr(''); stage.innerHTML = '<div class="lock"><h2>قسم علاء</h2><p>بيفتح...</p></div>';
-    tryAll(keyA, NB.alaa || []).then(function(html){ cacheA = html; vA = NB.v; try { localStorage.setItem('nb_p', html); localStorage.setItem('nb_v', NB.v); } catch (e) {} frame(html); })
-    .catch(function(){ try { localStorage.removeItem('nb_k'); } catch (e) {} keyA = null; lock('alaa'); });
-    return; }
-  lock('alaa');
+  tryAll(pw, NB.masad || []).then(function(html){ memM = html; frame(html); }).catch(function(){ setErr('كلمة السر مش صح.'); });
 }
 function pick(which){
   sec = which; mark();
   try { localStorage.setItem('nb_sec', which); } catch (e) {}
-  if (which === 'alaa') openA();
-  else if (memM) frame(memM);
-  else lock('masad');
+  if (which === 'alaa') { frame(AHTML); }
+  else if (memM) { frame(memM); }
+  else { lock(); }
 }
-var h = location.hash || '';
-var mm = /[#&]k=([A-Za-z0-9_-]+)/.exec(h);
-if (mm) { keyA = mm[1]; sec = 'alaa'; try { localStorage.setItem('nb_k', keyA); localStorage.setItem('nb_sec', 'alaa'); } catch (e) {} try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
 mark();
 pick(sec);
 if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ try { navigator.serviceWorker.register('sw.js').catch(function(){}); } catch (e) {} }); }
