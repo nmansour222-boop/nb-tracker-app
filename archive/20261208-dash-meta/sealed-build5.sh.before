@@ -1,0 +1,57 @@
+#!/bin/bash
+# نسخة مفتوحة بالكامل: لوحة + قسمين بدون أي كلمة سر، والتعديل شغال.
+# usage: NB_TOKEN_FILE=.. NB_ALAA_TOKEN_FILE=.. ./sealed-build5.sh <version>
+set -e
+cd "$(dirname "$0")"
+VERSION="$1"
+[ -n "$VERSION" ] || { echo "usage: NB_TOKEN_FILE=.. NB_ALAA_TOKEN_FILE=.. ./sealed-build5.sh <version>"; exit 1; }
+API="${NB_API:-https://nb-masad-api.nmansour222.workers.dev}"
+rm -rf public /tmp/nb-payload
+mkdir -p public /tmp/nb-payload
+cp icon-192.png icon-512.png /tmp/nb-payload/
+cd /tmp/nb-payload
+export NB_ALAA_TOKEN="$(cat "${NB_ALAA_TOKEN_FILE:-/nonexistent-alaa-token}" 2>/dev/null || true)"
+NB_LINKS_JSON="${NB_LINKS_JSON:-/nonexistent-nb-links}" python3 "$OLDPWD/gen.py" --no-icons >/dev/null
+cp index.html /tmp/nb-alaa.html
+NB_SECTION=masad_seed NB_LINKS_JSON="${NB_LINKS_JSON:-/nonexistent-nb-links}" NB_SEED_OUT=/tmp/nb-seed.json python3 "$OLDPWD/gen.py" --no-icons >/dev/null
+NB_SECTION=meta NB_LINKS_JSON="${NB_LINKS_JSON:-/nonexistent-nb-links}" NB_META_OUT=/tmp/nb-meta.json python3 "$OLDPWD/gen.py" --no-icons >/dev/null
+cd "$OLDPWD"
+VERSION="$VERSION" TOKEN_FILE="$NB_TOKEN_FILE" API="$API" python3 - <<'PY'
+import json, os
+css = open('/tmp/nb-payload/style.css', encoding='utf-8').read()
+alaa_raw = open('/tmp/nb-alaa.html', encoding='utf-8').read()
+alaa = alaa_raw.replace('<link rel="stylesheet" href="style.css">', '<style>' + css + '</style>')
+open('/tmp/nb-alaa-inline.html', 'w', encoding='utf-8').write(alaa)
+seed = json.load(open('/tmp/nb-seed.json', encoding='utf-8'))
+tok = open(os.environ['TOKEN_FILE'], encoding='utf-8').read().strip()
+tpl = open('masad_app.html', encoding='utf-8').read()
+tpl = tpl.replace('<link rel="stylesheet" href="style.css">', '<style>' + css + '</style>')
+tpl = tpl.replace('__API__', os.environ['API'] + '/masad').replace('__TOKEN__', tok)
+tpl = tpl.replace('__VERSION__', os.environ['VERSION']).replace('__SEED__', json.dumps(seed, ensure_ascii=False))
+open('/tmp/nb-masad-inline.html', 'w', encoding='utf-8').write(tpl)
+meta_a = json.load(open('/tmp/nb-meta.json', encoding='utf-8'))
+cfg = {"sections": [
+  {"id": "alaa", "title": "علاء", "payload": "alaa.js", "meta": {
+      "updated": meta_a.get("updated"), "tasks": meta_a.get("tasks", 0),
+      "tabs": meta_a.get("tabs", 6), "cards": alaa_raw.count('class="card'),
+      "plats": len(meta_a.get("plats", [])), "platsList": meta_a.get("plats", [])[:10]}},
+  {"id": "masad", "title": "مسعد", "payload": "masad.js", "meta": {
+      "updated": None,
+      "tasks": len([i for i in seed if i.get("type") == "task"]),
+      "tabs": 3, "cards": len(seed),
+      "plats": len([i for i in seed if i.get("type") == "plat"]),
+      "platsList": [{"name": i["name"], "status": i.get("status"), "tone": i.get("tone")} for i in seed if i.get("type") == "plat"][:10]}}
+]}
+open('/tmp/nb-config.json', 'w', encoding='utf-8').write(json.dumps(cfg, ensure_ascii=False))
+print('config sections', len(cfg['sections']))
+PY
+node seal5.mjs alaa /tmp/nb-alaa-inline.html "$VERSION" public/alaa.js
+node seal5.mjs masad /tmp/nb-masad-inline.html "$VERSION" public/masad.js
+curl -s -X PUT "$API/api/config" -H "x-token: $(cat "${NB_ALAA_TOKEN_FILE:?}")" -H 'content-type: application/json' --data-binary @/tmp/nb-config.json | head -c 200; echo
+sed "s#__API__#$API#" shell_home.html > public/index.html
+sed 's/__VERSION__/'"$VERSION"'/' shell_sw.js > public/sw.js
+sed -i "s#const ASSETS = \['./', './index.html', './payload.js'#const ASSETS = ['./', './index.html', './alaa.js', './masad.js'#" public/sw.js
+cp /tmp/nb-payload/manifest.webmanifest public/manifest.webmanifest
+cp icon-192.png icon-512.png public/
+printf 'User-agent: *\nDisallow: /\n' > public/robots.txt
+echo "open dashboard build ready in public/ ($VERSION)"

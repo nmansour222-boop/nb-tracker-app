@@ -1,0 +1,887 @@
+# -*- coding: utf-8 -*-
+import html, json, os
+PUBLIC = os.environ.get("NB_PUBLIC") == "1"
+
+UPDATED = "الثلاثاء ٨ ديسمبر ٢٠٢٦، ١٢:٤٥ ص"
+BACKUP = "https://drive.google.com/drive/folders/1zrWpZWqDbGVFGJIXdHUoZJ2wamDaa-SU"
+ND = "غير محدد"
+
+# كل عنصر: (الاسم، الحالة، اللون، اللينك، اللينك المعروض، البداية، [اللي اتعمل]، المطلوب، المتوقع)
+platforms = [
+ ("مستقل (Mostaql)","بروفايل جاهز","ok","https://mostaql.com/u/Nabil_22","mostaql.com/u/Nabil_22","٢٦ نوفمبر ٢٠٢٦",
+  ["البروفايل اتظبط بهوية المكتب","عرض مقدّم: مراجعة توكيل ورأي قانوني (١٠٠$)","عرض مقدّم: ٥ سكربتات فيديو (٢٥٠$)"],
+  "بندور على مشاريع مصرية مناسبة كل ٦ ساعات ونقدّم عليها، ومستنيين رد على العرضين.", ND, "nmansour222@gmail.com"),
+ ("أبورك (Upwork)","ناقص توثيق","wait","https://www.upwork.com/freelancers/~01e1ff62af38aa5a9f","upwork.com/freelancers/~01e1ff62af38aa5a9f","٢٦ نوفمبر ٢٠٢٦",
+  ["البروفايل جاهز بالإنجليزي والعربي","خدمتين منشورتين في كتالوج المشاريع"],
+  "توثيق الهوية لازم يتعمل منك أنت، ورصيد الكونكتس صفر (محتاجة شراء).", ND, "nmansour222@gmail.com"),
+ ("كاف (Kafiil)","نشط","ok","https://kafiil.com/u/nabil_alkilany","kafiil.com/u/nabil_alkilany","٢ ديسمبر ٢٠٢٦",
+  ["البروفايل ظاهر للعملاء"],
+  "مفيش خدمات منشورة لسه، وبنراقب المشاريع كل ساعتين.", ND, "nmansour222@gmail.com"),
+ ("فريلانسر (Freelancer)","منشور","ok","https://www.freelancer.com/u/AAlkilany","freelancer.com/u/AAlkilany","حساب قديم، اتظبط ٢ ديسمبر ٢٠٢٦",
+  ["البروفايل اتظبط بهوية المكتب: محامي مصري، ٢٠$ للساعة"],
+  "ناقص بورتفوليو وتوثيق.", ND, "nmansour222@gmail.com"),
+ ("فايفر (Fiverr)","مسودة","wait","https://www.fiverr.com/nabil_alkilany","fiverr.com/nabil_alkilany","١ ديسمبر ٢٠٢٦",
+  ["جيج «استشارة قانونية مصرية بالعربي» اتجهّز"],
+  "الجيج لسه مسودة ومش منشور.", ND, "nmansour222@gmail.com"),
+ ("أفوكاتو (Afokato)","قيد المراجعة","wait","https://afokato.com/ar/dashboard","afokato.com/ar/dashboard","٢ ديسمبر ٢٠٢٦",
+  ["الملف اتبعت لمراجعة الإدارة","الباسورد اتغير ٢ ديسمبر ٢:٢٠ م"],
+  "مراجعة الإدارة (قالوا ٢٤–٤٨ ساعة من ٢ ديسمبر).", ND, "nmansour222@gmail.com"),
+ ("وثّق (Wathaaq)","قيد المراجعة","wait","https://wathaaq.com/lawyer/onboarding","wathaaq.com/lawyer/onboarding","١ ديسمبر ٢٠٢٦",
+  ["التسجيل اتعمل واتبعت"],
+  "مستني تفعيل الحساب من الإدارة، وبعدها بيظهر للعملاء.", ND, "nmansour222@gmail.com"),
+]
+
+
+service_accounts = [
+ ("بريفو (Brevo)","مسجل","ok","https://www.brevo.com","brevo.com","٢٤ نوفمبر ٢٠٢٦",
+  ["إرسال الإيميلات (SMTP) لتطبيقات المكتب والمساعد القانوني"],
+  "الباسورد محفوظ في الخزنة، ومفيش لينك نسخ متاح دلوقتي.", ND, "nmansour222@gmail.com"),
+ ("باي موب (Paymob)","مسجل — وضع تجريبي","wait","https://www.paymob.com","paymob.com","٢٤ نوفمبر ٢٠٢٦",
+  ["بوابة الدفع لمنصة ترتيلفاي"],
+  "الباسورد في الخزنة، ومفيش لينك نسخ متاح. التفعيل النهائي مستني توثيق الهوية والبيانات البنكية منك.", ND, "nmansour222@gmail.com"),
+ ("ميوز آي (Muse AI)","مسجل","ok","https://www.muse.ai","muse.ai","٢٨ نوفمبر ٢٠٢٦",
+  ["تجارب توليد الصوت والفيديو"],
+  "الدخول بكود بيتبعت على الإيميل — مفيش باسورد أصلًا.", ND, "nmansour222@gmail.com"),
+ ("جروك (Groq)","مسجل","ok","https://groq.com","groq.com","١ ديسمبر ٢٠٢٦",
+  ["محرك ذكاء احتياطي للمساعد القانوني"],
+  "الباسورد في الخزنة، ومفيش لينك نسخ متاح. مفتاح الـ API محفوظ كمان.", ND, "nmansour222@gmail.com"),
+ ("باي مصر (buy.com.eg)","مسجل ومنشور","ok","https://buy.com.eg","buy.com.eg","٢ ديسمبر ٢٠٢٦",
+  ["نشاط «مكتب نبيل الكيلاني للمحاماة والاستشارات القانونية» منشور في الدليل"],
+  "الباسورد في الخزنة، ومفيش لينك نسخ متاح.", ND, "nmansour222@gmail.com"),
+ ("إعلان باي مصر","خلص","off",None,None,"٨ ديسمبر ٢٠٢٦",
+  ["الحملة خلصت رصيدها","٢٨٢ مشاهدة، ١٥ نقرة، صفر نتائج"],
+  "مفيش — الحملة وقفت لما الرصيد خلص.", ND, ND),
+]
+
+own_accounts = [
+ ("جوجل الأساسي","حسابك الأصلي","ok","https://myaccount.google.com","nmansour222@gmail.com","حساب قديم (قبل شغلنا)",
+  ["شغالين عليه: درايف، قناة يوتيوب «قضايا وحلول»، إرسال الإيميلات، الملف التجاري للمكتب (اتظبط ٢ ديسمبر)، Search Console (متوثق من ٢٥ نوفمبر)","مسعد شغال عليه برضه (الملف التجاري وSearch Console)، والحماية المتقدمة شغالة عليه"],
+  "الباسورد في الخزنة، ومفيش لينك نسخ متاح.", ND, "nmansour222@gmail.com"),
+ ("جوجل التاني","حسابك","ok","https://myaccount.google.com","mmansour2220@gmail.com","اعتمدته لينا ٢٧ نوفمبر ٢٠٢٦",
+  ["شغالين عليه: قناتين يوتيوب «معلومة ببساطة» و«حكايات وغرائب»"],
+  "الباسورد في الخزنة، ومفيش لينك نسخ متاح.", ND, "mmansour2220@gmail.com"),
+ ("جيتهاب (GitHub)","حسابك الأصلي","ok","https://github.com/nmansour222-boop","github.com/nmansour222-boop","حساب قديم (قبل شغلنا)",
+  ["كود كل التطبيقات والمواقع: نون، ترتيلفاي، أبو خليفة، ديوان الكيلاني","ومسعد عنده وصول قراءة وتعليق على الحساب"],
+  "الدخول بمفتاح مرور (Passkey) على موبايلك — مفيش باسورد أصلًا.", ND, "nmansour222@gmail.com"),
+ ("كلاودفلير (Cloudflare)","حسابك الأصلي","ok","https://dash.cloudflare.com","dash.cloudflare.com","حساب قديم (قبل شغلنا)",
+  ["استضافة: تطبيق المكتب، المساعد القانوني، ديوان الكيلاني","ومسعد شغال عليه برضه (موقع المكتب وتطبيق العملاء)"],
+  "الباسورد في الخزنة، ومفيش لينك نسخ متاح. شغالين بتوكنات نشر محدودة الصلاحية.", ND, "nmansour222@gmail.com"),
+ ("فيرسل (Vercel)","حسابك الأصلي","ok","https://vercel.com","vercel.com","حساب قديم (قبل شغلنا)",
+  ["استضافة: نون، ترتيلفاي، طلبات أبو خليفة"],
+  "الدخول بحساب جوجل/جيتهاب. شغالين بتوكنات محدودة.", ND, "nmansour222@gmail.com"),
+ ("سوپابيس (Supabase)","حسابك الأصلي","ok","https://supabase.com","supabase.com","حساب قديم (قبل شغلنا)",
+  ["قاعدة بيانات ترتيلفاي"],
+  "الدخول بحساب جيتهاب/جوجل.", ND, "nmansour222@gmail.com"),
+]
+
+
+masad_accounts = [
+ ("هوستنجر (Hostinger)","مسجل","ok","https://hpanel.hostinger.com","hpanel.hostinger.com","٢٥ نوفمبر ٢٠٢٦",
+  ["استضافة ودومين موقع المكتب nabilalkilany.com"],"بيانات الدخول عند مسعد.",ND,"nmansour222@gmail.com"),
+ ("بوركبان (Porkbun)","مسجل — مش مستخدم","off","https://porkbun.com","porkbun.com","٢٥ نوفمبر ٢٠٢٦",
+  ["مسجل احتياطي للدومينات"],"بيانات الدخول عند مسعد.",ND,"nmansour222@gmail.com"),
+ ("فايربيس (Firebase) — مشروع المكتب","مسجل","ok","https://console.firebase.google.com","console.firebase.google.com","~٢٤–٢٥ نوفمبر ٢٠٢٦",
+  ["مشروع nk-lawoffice لتطبيق المكتب"],"الإيميل غير معروف عندنا، والحساب عند مسعد.",ND,"غير معروف"),
+ ("يوتيوب «حكاية مشروع»","شغالة","ok","https://www.youtube.com/@HekayatMashrou","@HekayatMashrou","٢٧ نوفمبر ٢٠٢٦",
+  ["قناة جانبية بيديرها مسعد"],"الحساب عند مسعد.",ND,"mmansour22296@gmail.com"),
+ ("يوتيوب «مصري»","شغالة","ok","https://www.youtube.com/@MasryLandmarks","@MasryLandmarks","٢٧ نوفمبر ٢٠٢٦",
+  ["قناة جانبية بيديرها مسعد"],"الحساب عند مسعد.",ND,"mmansour22296@gmail.com"),
+ ("جوجل mmansour22296","حساب عند مسعد","ok","https://myaccount.google.com","mmansour22296@gmail.com","غير معروف",
+  ["القنوات الجانبية وGoogle Flow"],"تاريخ إنشائه غير معروف.",ND,"mmansour22296@gmail.com"),
+ ("يوتيوب «قضايا وحلول» (المكتب)","شغالة","ok",ND,ND,"٢٩ نوفمبر ٢٠٢٦ (التوثيق)",
+  ["قناة المكتب، والرفع عليها يدوي منك أنت"],"اللينك غير معروف عند مسعد؛ الإيميل من سجلاتنا.",ND,"nmansour222@gmail.com"),
+ ("فيسبوك — صفحة المكتب","موجودة","ok",ND,ND,"~٢٨ نوفمبر ٢٠٢٦",
+  ["صفحة المكتب على فيسبوك"],"اللينك غير معروف عند مسعد.",ND,"غير معروف"),
+ ("فيسبوك — حساب شغل «مسعد علاء»","مسجل","ok",ND,ND,"٢٩ نوفمبر ٢٠٢٦",
+  ["حساب الشغل اللي مسعد بيشتغل منه على فيسبوك"],"اللينك غير معروف.",ND,"mmansour22200@gmail.com"),
+ ("فيسبوك «مصري - Masry Landmarks»","موجودة","ok","https://www.facebook.com/profile.php?id=61596745393502","صفحة مصري على فيسبوك","٢٩ نوفمبر ٢٠٢٦",
+  ["صفحة القناة على فيسبوك"],"الحساب عند مسعد.",ND,"غير معروف"),
+ ("انستجرام","مسجل","ok","https://instagram.com/nabilAlkilanylawyer","@nabilAlkilanylawyer","غير معروف",
+  ["حساب المكتب على انستجرام"],"الإيميل والتاريخ غير معروفين عند مسعد.",ND,"غير معروف"),
+ ("تيك توك","مسجل","ok","https://tiktok.com/@nabilalkilanylawyer","@nabilalkilanylawyer","قبل ٢٤ نوفمبر ٢٠٢٦",
+  ["حساب المكتب على تيك توك"],"التاريخ تقريبي بحسب مسعد.",ND,"mmansour22200@gmail.com"),
+ ("لينكدإن","مسجل","ok","https://www.linkedin.com","linkedin.com","غير معروف",
+  ["بروفايل شخصي + صفحة شركة"],"الإيميل والتاريخ غير معروفين.",ND,"غير معروف"),
+ ("بروتون ميل (Proton Mail)","مسجل","ok","https://proton.me","mmansour222000@proton.me","٢٦ نوفمبر ٢٠٢٦",
+  ["إيميل مشروع Mr. Fashion"],"الحساب عند مسعد.",ND,"mmansour222000@proton.me"),
+ ("رانواي (Runway)","مسجل — مجاني","ok","https://runwayml.com","runwayml.com","٢٦ نوفمبر ٢٠٢٦",
+  ["أدوات فيديو بالذكاء الاصطناعي"],"الإيميل غير معروف عند مسعد.",ND,"غير معروف"),
+ ("ميوز آي عند مسعد (Muse AI)","مقفول عند التوثيق","wait","https://www.muse.ai","muse.ai","٢٩ نوفمبر ٢٠٢٦",
+  ["حساب مسعد الخاص (قاعدتك: لكل مساعد حسابه)"],"التسجيل واقف عند خطوة التوثيق.",ND,"mmansour22200@gmail.com"),
+ ("هيجين (HeyGen)","مسجل — مجاني","ok","https://www.heygen.com","heygen.com","غير معروف",
+  ["توليد فيديوهات بشخصيات"],"الإيميل والتاريخ غير معروفين.",ND,"غير معروف"),
+ ("بيبيت (Pippit)","مسجل — مجاني","ok","https://www.pippit.ai","pippit.ai","٣٠ نوفمبر ٢٠٢٦",
+  ["أدوات محتوى وفيديو"],"الحساب عند مسعد.",ND,"mmansour2220@gmail.com"),
+ ("هاجينج فيس (Hugging Face)","مسجل — مجاني","ok","https://huggingface.co","huggingface.co","٣٠ نوفمبر ٢٠٢٦",
+  ["نماذج وأدوات ذكاء اصطناعي"],"الإيميل غير معروف عند مسعد.",ND,"غير معروف"),
+ ("فيديو (Vidu)","مسجل — مجاني","ok","https://www.vidu.com","vidu.com","~٢ ديسمبر ٢٠٢٦",
+  ["توليد فيديو"],"الإيميل غير معروف عند مسعد.",ND,"غير معروف"),
+ ("جوجل فلو (Google Flow)","مسجل","ok","https://flow.google","flow.google","~بعد ٢ ديسمبر ٢٠٢٦",
+  ["تحت حساب mmansour22296"],"التاريخ تقريبي بحسب مسعد.",ND,"mmansour22296@gmail.com"),
+]
+
+dev_projects = [
+ ("نون (تعليم الأطفال)","منشور","ok","https://noon-kids-app.vercel.app","noon-kids-app.vercel.app","٢٤ نوفمبر ٢٠٢٦",
+  ["كل الدروس بصوت مصري موحد (٨٠٣ مقطع)","أوفلاين كامل بعد أول تحميل","فحص تلقائي لكل ملفات الصوت قبل كل إصدار"],
+  "تطويره ليكون مناسب للأطفال، وقرار النشر على جوجل بلاي لسه محسوم.", ND),
+ ("ترتيلفاي (منصة التحفيظ)","نسخة تجريبية","wait","https://quran-platform-sandy.vercel.app","quran-platform-sandy.vercel.app","٢٤ نوفمبر ٢٠٢٦ (المراجعة والتجهيز)",
+  ["نسخة تجريبية منشورة على Vercel","بوابة دفع Paymob متكاملة","اختبارات آلية للمنصة"],
+  "التشغيل النهائي وتفعيل المدفوعات، وقرار البيع أو الشراكة مفتوح.", ND),
+ ("طلبات أبو خليفة","شغال — 1.2.2","ok","https://abukhalifa-orders.vercel.app","abukhalifa-orders.vercel.app","٢٦ نوفمبر ٢٠٢٦",
+  ["كتالوج ٧٢٠١ منتج، منهم ٤٢٨ نشط","قسم تبغ وسجائر بالأسعار الرسمية","آخر نسخة أندرويد 1.2.2 (٤ ديسمبر) — فيها إصلاح تداخل الإشعارات، وإنت أكدت إنها شغالة"],
+  "قرارات مستنياك للنسخة الجاية: سياسة المخزون، ادعاءات التسويق، سياسة التبغ في Play، صفحة الخصوصية، طلب تجريبي كامل.",
+  ND,ND,
+  [("تحميل طلبات ابوخليفة 1.2.2 (APK)","https://drive.google.com/file/d/1ui_gf2nt6wOx7WGxQlamUx3p0E3jAbOb/view"),
+   ("نسخة Play (aab) من v1.1","https://drive.google.com/file/d/1s5B2xh39OruasO-blYSwoqxRGOvtLcH8/view")]),
+]
+
+sites = [
+ ("موقع المكتب","شغال","ok","https://nabilalkilany.com","nabilalkilany.com","قديم (المراجعة والتطوير من ٢٥ نوفمبر ٢٠٢٦)",
+  ["٧٣ صفحة × ٤ لغات (٢٩٢ صفحة)","٢٨ مقال منشور","متسجل في Search Console و٦٣ صفحة متأرشفة"],
+  "تحسين الظهور في نتائج البحث عن اسمك واسم المكتب.", ND),
+ ("تطبيق المكتب","شغال","ok","https://app.nabilalkilany.com","app.nabilalkilany.com","٢٦ نوفمبر ٢٠٢٦",
+  ["المساعد القانوني جوا التطبيق","رقم سري مرة واحدة في اليوم","بيشتغل أوفلاين وبيفتح بسرعة","قسم قضايا أسرة","بوابة الموكلين على /portal"],
+  "تأكيدك إن كل حاجة شغالة على موبايلك.", ND),
+ ("الملف التجاري على جوجل","لايف — الاسم الجديد ظاهر","ok",None,None,"٢٨ نوفمبر ٢٠٢٦",
+  ["الموقع والفئات ومنطقة الخدمة اتظبطوا","رد تلقائي على تقييمات ٤ و٥ نجوم","بوستات أسبوعية (آخرها ٤ ديسمبر)","٣ تقييمات ٥ نجوم","٨ ديسمبر: الاسم الجديد ظاهر على جوجل، ومفيش وقف نشر"],
+  "محتاجين تقييمات أكتر عشان الترتيب يتحرك.", ND),
+ ("ديوان الكيلاني — تطبيق أندرويد","v1.5 جاهز","ok","https://nmansour222-boop.github.io/nb-tracker-app/dl-yiaEDte26j5mMJmEB0Og6GZUlZM8GJZ2/diwan-alkilany-v1.5.apk","تحميل APK v1.5","٤ ديسمبر ٢٠٢٦",
+  ["اتبنى واتوقّع واتنشر","٨ ديسمبر: v1.5 بيفتح على اللوحة من غير أي كلمة سر، وبيتثبت فوق النسخة القديمة","بيشتغل أوفلاين من نسخة مدمجة وبيحفظ على نفس سيرفر الموقع"],
+  "تثبيت v1.5 على موبايلك.", ND), ("مقالات خدمة على الموقع","لايف","ok","https://nabilalkilany.com","nabilalkilany.com","٨ ديسمبر ٢٠٢٦",
+  ["٥ مقالات خدمة بالعربي والإنجليزي","كل مقال فيه زرار واتساب للتواصل المباشر"],
+  "مفيش — المقالات منشورة وجاهزة.", ND),
+]
+
+channels = [
+ ("قناة معلومة ببساطة","@MalomaBasata","https://www.youtube.com/@MalomaBasata","شغالة","ok","٢٧ نوفمبر ٢٠٢٦",
+  ["نشر يومي: فيديو طويل + شورتين من ٢٩ نوفمبر","مصغرات مخصصة على فيديوهات ٤–٦ ديسمبر","٣ فيديوهات اتعاد تسجيل صوتها بناءً على ملاحظتك"],
+  "تجهيز ونشر دفعتي ٧ و٨ ديسمبر.","مجدولة لحد ٦ ديسمبر"),
+ ("قناة حكايات وغرائب","@HekayatGharaib","https://www.youtube.com/@HekayatGharaib","شغالة","ok","٢٧ نوفمبر ٢٠٢٦",
+  ["نشر يومي: فيديو طويل + شورتين من ٢٨ نوفمبر"],
+  "المصغرات المخصصة لـ٤–٦ ديسمبر (الرفع متعطل في الاستوديو وبنعيد المحاولة)، وتجهيز دفعتي ٧–٨ ديسمبر.","مجدولة لحد ٦ ديسمبر"),
+]
+
+ch1 = [
+ ("٥ ديسمبر","مجدول ٧:٣٠ م",[("لماذا نرتجف من البرد؟ (فيديو طويل)","WJdwvGG4srI"),("شورت","54NMte2dQys"),("شورت","osC4JrdIUTU")]),
+ ("٦ ديسمبر","مجدول ٧:٣٠ م",[("رائحة المطر.. من أين تأتي؟ (فيديو طويل)","eoIXnll5T4k"),("شورت","lzos56VrACI"),("شورت","-IOEaPI9rkU")]),
+]
+
+ch2 = [
+ ("٥ ديسمبر","مجدول ٨:٣٠ م",[("إرم ذات العماد (فيديو طويل)","WLky3WACkpQ"),("شورت","6gs-PUjElKM"),("شورت","EsXjhWjCkrw")]),
+ ("٦ ديسمبر","مجدول ٨:٣٠ م",[("الواق واق (فيديو طويل)","mjIrB3XlgMM"),("شورت","eTdkdIOjrDs"),("شورت","-1O31necnLY")]),
+]
+
+my_tasks = [
+ ("خطة الربح المشتركة مع مسعد (منتج → بيع → تسويق → تحصيل → تحويل)","المهمة الرئيسية — مسعد بيجهز المسودة، واحنا بنراجع ونضيف تفاصيل تحصيل الفلوس"),
+ ("ترتيلفاي: تشغيل المنصة بعد الإصلاح والاختبار","شغال عليه"),
+ ("نون: تطوير التطبيق ليكون مناسب للأطفال","شغال عليه"),
+ ("قناتا اليوتيوب: نشر يومي ٦ فيديوهات","شغال"),
+ ("منصات العمل الحر: تسجيل ومراقبة العروض","شغال"),
+ ("متابعة مسعد كل ساعتين","شغال"),
+ ("تاريخ افتتاح المكتب يناير ٢٠٢١","مستني مراجعة جوجل"),
+ ("طلبات أبو خليفة: إصلاح تداخل الإشعارات (APK 1.2.2)","الإصلاح في التطبيق اتأكد منك (النسخة 1.2.2 شغالة والأزرار بتستجيب). فاضل إصلاح نفس المشكلة على الموقع نفسه، ومحتاج توكن جيتهاب منك"), ("ردود جاهزة لعملاء المكتب","خلص"),
+]
+
+masad_yt = [
+ ("قناة «حكاية مشروع»","شغالة","ok","https://www.youtube.com/@HekayatMashrou","@HekayatMashrou","٢٧ نوفمبر ٢٠٢٦",
+  ["اتعملت ٢٧/١١، وأول فيديو نزل ٢٧/١١ ٦:٠٠ م","صوت «شاكر» من ٢٩/١١","نشر مرتين يوميًا ٩:٠٠ ص و٦:٠٠ م من ٢٩/١١","توثيق التليفون ٢/١٢، و١١ وسم ٢/١٢","مجدولة لحد ~١٢ ديسمبر"],
+  "رفع ٤ ديسمبر ~٤:٣٠ م بعد ما حد الرفع اليومي يتصفّر، وبعدها جدولة لحد ١٥ ديسمبر.","تغطية لحد ١٥ ديسمبر ٢٠٢٦","mmansour22296@gmail.com"),
+ ("قناة «مصري»","شغالة","ok","https://www.youtube.com/@MasryLandmarks","@MasryLandmarks","٢٧ نوفمبر ٢٠٢٦",
+  ["معالم مصر بالإنجليزي مع ترجمة عربي ومصادر","١٥ فيديو معالم + الفيديو ١٦","فيديو العادات المصرية ٢٩/١١","الطويلة مجدولة لحد ~٦ ديسمبر، والشورتس لحد ~١١ ديسمبر"],
+  "رفع ٤ ديسمبر ~٤:٣٠ م بعد ما حد الرفع اليومي يتصفّر، وبعدها جدولة لحد ١٥ ديسمبر.","تغطية لحد ١٥ ديسمبر ٢٠٢٦","mmansour22296@gmail.com"),
+]
+
+masad_dev = [
+ ("كود شات (تطبيق شات خاص)","منشور","ok","https://kodchat.kodchat.workers.dev","kodchat.kodchat.workers.dev","٣ ديسمبر ٢٠٢٦ ~١٠:٢٤ م",
+  ["٣/١٢: البناء — تسجيل برقم التليفون بس من غير ما الرقم يظهر، وكود فريد لكل مستخدم","تشفير طرف-لطرف، ورسائل بتختفي بعد القراءة بـ~١٠ ثواني","صور بتتشاف مرة واحدة، وجهات الاتصال على الجهاز بس","٣/١٢ ١١:٢٠ م: إشعارات ونسخ احتياطي مشفر وإخفاء هوية المرسل","٣/١٢ ١١:٥٨ م: نسخة APK","٤/١٢: التصميم الفرعوني"],
+  "تجربتك على موبايلك، وإشعارات الـAPK مستنية خطوة مفتاح Firebase منك (فاكر ٤:٠٠ م).","الإشعارات ٤ ديسمبر ٢٠٢٦",ND,[("تحميل نسخة KodChat.apk","https://kodchat.kodchat.workers.dev/KodChat.apk")]),
+ ("نسخ APK الأربعة (ترتيلفاي، نون، المكتب، كود شات)","خلصت","ok","https://kodchat.kodchat.workers.dev/Noon.apk","تحميل Noon.apk","٣ ديسمبر ٢٠٢٦ ~١١:٥٥ م",
+  ["٤/١٢ ~١٢:٠٨ ص: Noon.apk وOffice.apk","ترتيلفاي v8: تذكير صلاة وأذان وإعدادات وشاشة أذكار متأكد منها","نون v7 (٤/١٢ ~١:٥٥ ص): مبني من النسخة الحالية (Vercel v39) وفيه ١٩٧٧ مقطع بصوت Sadaltager، وتشغيل شرح الحروف متأكد منه"],
+  "تجربتك وسماعك لمقاطع نون. ملحوظة من مسعد: جودة الصوت اتقللت لـ 24kbps وبيسترجعها لو طلبت.",ND,ND),
+ ("مولّد عقود اتفاقية الأتعاب (تطبيق المكتب)","في الطابور","wait",ND,ND,"٤ ديسمبر ٢٠٢٦", [],
+  "البناء، وبعدها مراجعتك للبنود العشرة.","٤–٥ ديسمبر ٢٠٢٦",ND),
+ ("تطبيقات مسعد الأربعة","مستلمة — مستنية شغل","wait",ND,ND,"٨ ديسمبر ٢٠٢٦",
+  ["اتستلمت الحزمة كاملة: كود شات، ترتيلفاي، نون، المكتب"],
+  "مراجعتك وتجربتك للحزمة، وبعدها قرار الشغل الجاي.","غير محدد"),
+]
+
+masad_sites = [
+ ("صفحة فيسبوك «مصري - Masry Landmarks»","شغالة","ok","https://www.facebook.com/profile.php?id=61596745393502","صفحة مصري على فيسبوك","٢٩ نوفمبر ٢٠٢٦ ٢:٣٠ ص",
+  ["بوست يومي لكل حلقة","بوست المنارة منشور","انضم لجروبين أجانب (Egypt Travel وEgypt Tourism) والتزم بقواعدهم"],
+  "البوست الجاي ٤ ديسمبر ~٧:٠٠ م، وتعديل «نبذة».",ND,ND),
+ ("موقع nabilalkilany.com","شغال","ok","https://nabilalkilany.com","nabilalkilany.com","٢٥ نوفمبر ٢٠٢٦",
+  ["الدومين والربط ٢٥/١١ — الموقع والتطبيق شغالين من ٤:٢٧ م","Search Console ٢٥/١١ ٥:١٠ م، وخريطة الموقع","سيو تقني (hreflang وcanonicals) على ٢٩٢ صفحة","جوجل بدأ يزحف ٢٦/١١","إصلاح الموبايل وفحص ٢٩٢ صفحة على ٣ مقاسات ٢٦/١١"],
+  "دعم نصوص بس، وإنت اللي بتعدل الموقع. تأكيد الأرشفة لسه مش متأكد، وعداد الزوار متأجل بطلبك.",ND,ND,[("تطبيق app.nabilalkilany.com","https://app.nabilalkilany.com")]),
+]
+
+masad_tasks = [
+ ("فيديو القبض (صوت وصورة)","نسختين مرفوضتين","wait","٣٠ نوفمبر ٢٠٢٦ ١٠:٤٢ ص",
+  ["النسخة الأولى اترفضت ٢/١٢ ١١:٥٨ ص (وممنوع تتنشر)","النسخة التانية اترفضت ٣/١٢ ٤:٠٣ م"],
+  "إعادة تسجيل الجمل ٢ و٣ و٦ لما حصة Hugging Face ترجع، والإرسال بعد المراجعة.",
+  "لما الحصة ترجع", []),
+ ("مقدمة قناة «قضايا وحلول»","مستني رأيك","wait","٣٠ نوفمبر ٢٠٢٦",
+  ["عينة اتعملت بـ Pippit واتبعتت ٣/١٢ ٩:١٩ ص (٢٦.٦ ثانية، عمودي)"],
+  "رأيك في العينة.",
+  "المراجعة الجاية ٥ ديسمبر", []),
+ ("محتوى المكتب على ٥ منصات + الفيديو الجنائي الأسبوعي","شغال","ok","٢٤ نوفمبر ٢٠٢٦ (الأسبوعي من ٢/١٢)",
+  ["١٠ فيديوهات حكايات مجدولة على تيك توك وانستجرام (٣٠/١١–١٢/١٢، ٨:٠٠ م)","٦ فيديوهات على لينكدإن لحد ١١/١٢","باقتين يوتيوب للمكتب (٨ فيديوهات + شورتس، و١٠ جنائي/أسري) متوافق عليهم ٢٧/١١ — والرفع يدوي منك أنت"],
+  "الفيديو الجنائي الجاي ٩ ديسمبر، ومراجعة دفعة يوتيوب المكتب ٦ ديسمبر.",
+  ND, []),
+ ("تقرير القنوات كل ٣ أيام","شغال","ok","٢٨ نوفمبر ٢٠٢٦",
+  ["أول تقرير نزل ١/١٢، وبييجي كل ٣ أيام الساعة ١٠:٠٠ م"],
+  "التقرير الجاي ٤ ديسمبر ~٩:٥٥ م.",
+  ND, []),
+]
+
+MASAD_LEAD = 'دول باقي مهام مسعد اللي مش داخلة تحت تبويب معين — بحسب تقريره الذاتي (٤ ديسمبر ~١:٥٠ ص)، ولسه محتاجة تأكيد مننا.'
+
+if os.environ.get("NB_FICTION") == "1":
+    UPDATED = "نسخة تجريبية ببيانات وهمية"
+    BACKUP = "#"
+    platforms = [
+     ("منصة تجريبية أ","نشط","ok","https://example.com/a","example.com/a","١ يناير",["خطوة تجريبية اتعملت"],"بيانات وهمية للاختبار فقط.", ND, "user@example.com"),
+     ("منصة تجريبية ب","قيد المراجعة","wait","https://example.com/b","example.com/b","١ يناير",["خطوة تجريبية اتعملت"],"بيانات وهمية للاختبار فقط.", ND, "user@example.com"),
+    ]
+    dev_projects = [("مشروع تجريبي","شغال","ok","https://example.com/app","example.com/app","١ يناير",["خطوة تجريبية"],"بيانات وهمية.", ND)]
+    sites = [("موقع تجريبي","شغال","ok","https://example.com","example.com","١ يناير",["خطوة تجريبية"],"بيانات وهمية.", ND)]
+    channels = [("قناة تجريبية ١","@demo1","https://example.com","شغالة","ok","١ يناير",["خطوة تجريبية"],"بيانات وهمية.", ND),
+                ("قناة تجريبية ٢","@demo2","https://example.com","شغالة","ok","١ يناير",["خطوة تجريبية"],"بيانات وهمية.", ND)]
+    ch1 = [("١ يناير","منشور",[("فيديو تجريبي طويل","xxxxxxxxxxx"),("شورت تجريبي","yyyyyyyyyyy")])]
+    ch2 = [("١ يناير","مجدول ٨:٣٠ م",[("فيديو تجريبي طويل","xxxxxxxxxxx")])]
+    my_tasks = [("مهمة تجريبية ١","شغال"),("مهمة تجريبية ٢","خلص")]
+    masad_accounts = [("حساب تجريبي عند المساعد","مسجل","ok","https://example.com","example.com","١ يناير",["خطوة تجريبية"],"بيانات وهمية.", ND, "user@example.com")]
+    service_accounts = [("خدمة تجريبية","مسجل","ok","https://example.com","example.com","١ يناير",["خطوة تجريبية"],"بيانات وهمية.", ND, "user@example.com")]
+    own_accounts = [("حساب تجريبي","حساب أصلي","ok","https://example.com","example.com","١ يناير",["خطوة تجريبية"],"بيانات وهمية.", ND, "user@example.com")]
+    masad_yt = []
+    masad_dev = []
+    masad_sites = []
+    masad_tasks = [("مهمة تجريبية من المساعد التاني","شغال","ok","١ يناير",["خطوة تجريبية"],"بيانات وهمية للاختبار.",ND,[("فيديو تجريبي","https://youtu.be/xxxxxxxxxxx")])]
+    MASAD_LEAD = "بيانات وهمية لاختبار التطبيق."
+
+links = []
+_links_env = os.environ.get("NB_LINKS_JSON")
+_links_path = _links_env if _links_env is not None else os.path.join(os.path.dirname(os.path.abspath(__file__)), "private_links.json")
+if os.environ.get("NB_FICTION") == "1":
+    _links_path = "/nonexistent-nb-links"
+if os.path.exists(_links_path):
+    try:
+        links = json.load(open(_links_path, encoding="utf-8"))
+    except Exception:
+        links = []
+
+def esc(s): return html.escape(s, quote=True)
+
+def link_for(name):
+    for l in links:
+        if l["name"] in name:
+            return l
+    return None
+
+def fields_html(start, done, pending, eta):
+    out = ['<dl class="fields">']
+    out.append(f'<div><dt>البداية</dt><dd>{esc(start)}</dd></div>')
+    if done:
+        lis = "".join(f"<li>{esc(d)}</li>" for d in done)
+        out.append(f'<div><dt>اللي اتعمل</dt><dd><ul class="done">{lis}</ul></dd></div>')
+    out.append(f'<div><dt>المطلوب</dt><dd>{esc(pending)}</dd></div>')
+    out.append(f'<div><dt>المتوقع</dt><dd>{esc(eta)}</dd></div>')
+    out.append('</dl>')
+    return "".join(out)
+
+
+LU_DEFAULT = "٤ ديسمبر ٢٠٢٦"
+LU = {
+ "قناة معلومة ببساطة":"٦ ديسمبر ٢٠٢٦","قناة حكايات وغرائب":"٦ ديسمبر ٢٠٢٦",
+ "قناتا اليوتيوب: نشر يومي ٦ فيديوهات":"٦ ديسمبر ٢٠٢٦",
+ "طلبات أبو خليفة: إصلاح تداخل الإشعارات (APK 1.2.2)":"٥ ديسمبر ٢٠٢٦",
+ "طلبات أبو خليفة":"٥ ديسمبر ٢٠٢٦",
+ "قناة «حكاية مشروع»":"٤ ديسمبر ٢٠٢٦","قناة «مصري»":"٤ ديسمبر ٢٠٢٦",
+ "الملف التجاري على جوجل":"٨ ديسمبر ٢٠٢٦",
+ "ديوان الكيلاني — تطبيق أندرويد":"٨ ديسمبر ٢٠٢٦",
+ "مقالات خدمة على الموقع":"٨ ديسمبر ٢٠٢٦",
+ "إعلان باي مصر":"٨ ديسمبر ٢٠٢٦",
+ "ردود جاهزة لعملاء المكتب":"٨ ديسمبر ٢٠٢٦",
+ "تطبيقات مسعد الأربعة":"٨ ديسمبر ٢٠٢٦",
+}
+def lu_html(name):
+    d = LU.get(name, LU_DEFAULT)
+    return f'<p class="lu">آخر تحديث: {esc(d)}</p>'
+
+SVG = {'money': '<circle cx="12" cy="12" r="9"/><path d="M14.5 9.2c-.6-.8-1.5-1.2-2.5-1.2-1.5 0-2.5.8-2.5 1.9 0 2.7 5 1.3 5 4 0 1.1-1 1.9-2.5 1.9-1.1 0-2-.4-2.6-1.2M12 6.5V8m0 8v1.5"/>', 'work': '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>', 'play': '<rect x="2.5" y="5" width="19" height="14" rx="3.5"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/>', 'film': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 15h18M8 4v16M16 4v16"/>', 'moon': '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', 'kids': '<circle cx="12" cy="12" r="9"/><path d="M8.5 14c.9 1.4 2 2 3.5 2s2.6-.6 3.5-2M9 9.5v.5M15 9.5v.5"/>', 'tool': '<path d="M14.5 6.5a4 4 0 0 0 5 5L10 21a2.1 2.1 0 0 1-3-3l9.5-9.5"/><path d="M14.5 6.5l3-3 3 3-3 3"/>', 'phone': '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>', 'office': '<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 7.5h2M13 7.5h2M9 11.5h2M13 11.5h2M10 21v-4h4v4"/>', 'search': '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>', 'eye': '<path d="M2 12s3.7-6.5 10-6.5S22 12 22 12s-3.7 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>', 'globe': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 4 5.7 4 9s-1.5 6.4-4 9c-2.5-2.6-4-5.7-4-9s1.5-6.4 4-9z"/>', 'mail': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>', 'git': '<circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="9" r="2.2"/><path d="M6 8.2v7.6M18 11.2c0 3-4 3-10.5 5.5"/>', 'cloud': '<path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5 4 4 0 0 1 17.5 18z"/>', 'chart': '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>', 'users': '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 5.3a3.3 3.3 0 0 1 0 6.4M18.5 14.8c1.7.7 2.7 2.3 3 5"/>', 'clock': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>', 'link': '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', 'user': '<circle cx="12" cy="8" r="4"/><path d="M4 21c.7-4.2 3.8-6.5 8-6.5s7.3 2.3 8 6.5"/>', 'hourglass': '<path d="M6 3h12M6 21h12M7 3c0 5 5 5.5 5 9s-5 4-5 9M17 3c0 5-5 5.5-5 9s5 4 5 9"/>', 'check': '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9"/>', 'bolt': '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>', 'cal': '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', 'key': '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>', 'puzzle': '<path d="M10 4a2 2 0 1 1 4 0v2h4v4h-2a2 2 0 1 0 0 4h2v4h-4v-2a2 2 0 1 0-4 0v2H6v-4h2a2 2 0 1 0 0-4H6V6h4z"/>', 'info': '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>', 'fb': '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M15 8h-1.5A1.5 1.5 0 0 0 12 9.500V21M9.500 13h5.500"/>'}
+def svg(k, cls="svg"):
+    return f'<svg class="{cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{SVG[k]}</svg>'
+EM = {'💰': 'money', '💼': 'work', '▶️': 'play', '🎬': 'film', '🕌': 'moon', '🧒': 'kids', '🛠️': 'tool', '📱': 'phone', '🏢': 'office', '🔎': 'search', '👀': 'eye', '🌐': 'globe', '📘': 'fb', '✉️': 'mail', '🐙': 'git', '☁️': 'cloud', '💾': 'cloud', '🔥': 'bolt', '📊': 'chart', '🔗': 'link', '🧩': 'puzzle', '👤': 'user', '🟡': 'bolt', '⏳': 'hourglass', '✅': 'check', '📅': 'cal', '🕒': 'clock', '👥': 'users', '👁️': 'eye', '🔑': 'key', 'ℹ️': 'info'}
+ICON_KW = [("ربح","💰"),("فلوس","💰"),("مستقل","💼"),("أبورك","💼"),("Upwork","💼"),("كاف","💼"),("فريلانس","💼"),("العمل الحر","💼"),
+ ("يوتيوب","▶️"),("قناة","▶️"),("قناتا","▶️"),("فيديو","🎬"),("مقدمة","🎬"),("ترتيل","🕌"),("نون","🧒"),("خليفة","🛠️"),("APK","📱"),("تطبيق","📱"),
+ ("مكتب","🏢"),("جوجل","🔎"),("مسعد","👀"),("موقع","🌐"),("دومين","🌐"),("فيسبوك","📘"),("Facebook","📘"),("ميل","✉️"),("Gmail","✉️"),("جيتهاب","🐙"),("GitHub","🐙"),
+ ("كلاود","☁️"),("Cloud","☁️"),("درايف","💾"),("فايرب","🔥"),("Firebase","🔥"),("تقرير","📊")]
+def icon_for(name):
+    for k, e in ICON_KW:
+        if k in name: return svg(EM[e])
+    return svg("link")
+SHORT = {
+ "ترتيلفاي: تشغيل المنصة بعد الإصلاح والاختبار":"فاضل التشغيل",
+ "نون: تطوير التطبيق ليكون مناسب للأطفال":"تطوير للأطفال شغال",
+ "قناتا اليوتيوب: نشر يومي ٦ فيديوهات":"٦ فيديوهات يوميًا",
+ "منصات العمل الحر: تسجيل ومراقبة العروض":"مراقبة العروض",
+ "متابعة مسعد كل ساعتين":"متابعة كل ساعتين",
+ "تاريخ افتتاح المكتب يناير ٢٠٢١":"مستني مراجعة جوجل",
+ "طلبات أبو خليفة: إصلاح تداخل الإشعارات (APK 1.2.2)":"التطبيق تمام، فاضل الموقع",
+ "قناة معلومة ببساطة":"٣ فيديوهات يوميًا","قناة حكايات وغرائب":"٣ فيديوهات يوميًا",
+}
+TITLE = {"ترتيلفاي: تشغيل المنصة بعد الإصلاح والاختبار":"ترتيلفاي","نون: تطوير التطبيق ليكون مناسب للأطفال":"نون للأطفال","قناتا اليوتيوب: نشر يومي ٦ فيديوهات":"نشر القناتين","منصات العمل الحر: تسجيل ومراقبة العروض":"منصات العمل الحر","متابعة مسعد كل ساعتين":"متابعة مسعد","تاريخ افتتاح المكتب يناير ٢٠٢١":"تاريخ المكتب","طلبات أبو خليفة: إصلاح تداخل الإشعارات (APK 1.2.2)":"طلبات أبو خليفة"}
+def words(t, n=6):
+    w = (t or "").replace("…","").split()
+    t2 = " ".join(w[:n])
+    return t2 + ("…" if len(w) > n else "")
+TODAY = {"قناة معلومة ببساطة":(3,4),"قناة حكايات وغرائب":(3,4)}  # منشور النهاردة من ٤ (الجدول الجديد)
+def _n(n): return str(n).translate(str.maketrans('0123456789','٠١٢٣٤٥٦٧٨٩'))
+def bar(p, t):
+    pct = int(100*p/t)
+    return f'<div class="bar" title="{p}/{t}"><i style="width:{pct}%"></i></div><div class="barn">{_n(p)} من {_n(t)} النهاردة</div>'
+
+def short_lu(name):
+    d = LU.get(name, LU_DEFAULT).replace(" ٢٠٢٦","")
+    return f'<span class="lu">{svg("clock","svg s")} {esc(d)}</span>'
+
+def one_line(t, n=70):
+    t = (t or "").strip()
+    for sep in ("۔",". ","، ","."):
+        pass
+    cut = t.split(". ")[0].rstrip(".")
+    if len(cut) > n: cut = cut[:n].rsplit(" ",1)[0] + "…"
+    return cut
+
+def item_card(name, status, tone, url, label, start, done, pending, eta, account=None, who=None, more=None):
+    parts = [f'<details class="card c-{tone}"><summary>']
+    parts.append(f'<div class="hd"><span class="ic">{icon_for(name)}</span><h3>{esc(name)}</h3><span class="pill {tone}">{esc(status)}</span></div>')
+    parts.append(f'<div class="sub2"><span>{esc(SHORT.get(name,""))}</span>{short_lu(name)}</div>')
+    if who: parts.append(f'<span class="who">مسعد · ذاتي</span>')
+    if name in TODAY: parts.append(bar(*TODAY[name]))
+    parts.append('</summary>')
+    inner = []
+    if account and account != ND: inner.append(f'<p class="meta">{svg("user","svg s")} {esc(account)}</p>')
+    if url and url != ND: inner.append(f'<p class="meta">{svg("link","svg s")} <a href="{esc(url)}">{esc(label or url)}</a></p>')
+    if more:
+        for lb, u in more: inner.append(f'<p class="meta">{svg("link","svg s")} <a href="{esc(u)}">{esc(lb)}</a></p>')
+    inner.append(fields_html(start, done, pending, eta))
+    l = link_for(name)
+    if l:
+        inner.append(f'<a class="pwbtn" href="{esc(l["url"])}">{svg("key","svg s")} {esc(l.get("btn","لينك الباسورد").replace("🔑","").strip())} <small>({esc(l["until"])})</small></a>')
+    parts.append('<div class="more">' + "".join(inner) + '</div>')
+    parts.append('</details>')
+    return "\n".join(parts)
+
+def day_block(days):
+    out = ['<div class="days">']
+    for day, state, items in days:
+        tone = "ok" if state == "منشور" else "wait"
+        out.append('<div class="day">')
+        out.append(f'<div class="row"><strong>{esc(day)}</strong><span class="pill {tone}">{esc(state)}</span></div>')
+        for label, vid in items:
+            out.append(f'<div class="item"><span>{esc(label)}</span><a href="https://youtu.be/{esc(vid)}">youtu.be/{esc(vid)}</a></div>')
+        out.append('</div>')
+    out.append('</div>')
+    return "\n".join(out)
+
+# --- ٨ ديسمبر ٢٠٢٦: بنود شغل مسعد اتشالت من عرض قسم علاء بطلب نبيل (هي موجودة في قسم مسعد).
+# البيانات نفسها لسه في مصادرها تحت، وبنستبعدها وقت العرض بس — يعني رجوعها سهل.
+HIDE_ALAA = {
+ "يوتيوب «حكاية مشروع»","يوتيوب «مصري»","جوجل mmansour22296","فيسبوك — صفحة المكتب",
+ "فيسبوك — حساب شغل «مسعد علاء»","فيسبوك «مصري - Masry Landmarks»","انستجرام","تيك توك","لينكدإن",
+ "ميوز آي عند مسعد (Muse AI)",
+ "قناة «حكاية مشروع»","قناة «مصري»",
+ "متابعة مسعد كل ساعتين","قناتا اليوتيوب: نشر يومي ٦ فيديوهات",
+ "تطبيقات مسعد الأربعة",
+}
+def _vis(seq): return [x for x in seq if x[0] not in HIDE_ALAA]
+
+# --- تبويب المنصات
+tab_platforms = ['<div class="callout"><strong>كلمات السر:</strong> مش مكتوبة هنا أبدًا — متخزنة مشفرة في الخزنة ومحدش يقدر يقراها.' + ('' if PUBLIC else ' لينكات الباسورد الظاهرة تحت بعض المنصات صالحة للتاريخ المكتوب جنبها، وبتقفل لو الباسورد اتغير. المنصة اللي مفيهاش لينك مينفعش يتعرض باسوردها تاني؛ لو عايز لينك لأي حساب منهم قولنا، وده بيحتاج نغيّر الباسورد على الموقع الأول.') + '</div>']
+tab_platforms.append('<h2 class="sect"><span class="ic">💼</span> منصات الشغل الحر</h2>')
+for p in platforms:
+    tab_platforms.append(item_card(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9]))
+tab_platforms.append('<h2 class="sect"><span class="ic">🧩</span> خدمات سجلناها ليك</h2>')
+for p in service_accounts:
+    tab_platforms.append(item_card(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9]))
+tab_platforms.append('<h2 class="sect"><span class="ic">👤</span> حساباتك الأصلية اللي شغالين عليها</h2>')
+for p in own_accounts:
+    tab_platforms.append(item_card(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9]))
+tab_platforms.append('<h2 class="sect"><span class="ic">👀</span> حسابات وأدوات شغّالة</h2>')
+tab_platforms.append('<p class="lead">كل اللي تحت بحسب تقرير مسعد الذاتي (٤ ديسمبر ٢٠٢٦) — باسورداته عنده ومش واصلة لنا، و«غير معروف» يعني إنه ماسجلش المعلومة دي عنده.</p>')
+for p in _vis(masad_accounts):
+    tab_platforms.append(item_card(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9]))
+tab_platforms.append('<div class="callout">TTSMaker بيشتغل من غير حساب أصلًا. وبحسب مسعد: كل الأدوات اللي بيستخدمها مجانية، والوحيد اللي اتدفع هو الدومين (بفوري، ٢٥ نوفمبر).</div>')
+tab_platforms = "".join(tab_platforms)
+
+# --- تبويب برمجة
+tab_dev = "".join(item_card(*d[:9], more=(d[10] if len(d)>10 else None)) for d in dev_projects)
+if masad_dev:
+    tab_dev += '<h2 class="sect"><span class="ic">👀</span> برمجة مسعد</h2>'
+    tab_dev += "".join(item_card(*d[:9], account=(d[9] if len(d)>9 else None), who="مسعد", more=(d[10] if len(d)>10 else None)) for d in _vis(masad_dev))
+
+# --- تبويب مواقع
+tab_sites = "".join(item_card(*s[:9]) for s in sites)
+# ٨ ديسمبر: مجموعة «مواقع تحت إدارة مسعد» اتشالت من عرض قسم علاء (موجودة في قسم مسعد)
+tab_sites += f'<div class="callout">نسخة احتياطية كاملة على درايف: <a href="{esc(BACKUP)}">افتح فولدر النسخ الاحتياطية</a>. مفيش باسوردات ولا بيانات موكلين فيها.</div>'
+
+
+# --- تقرير القنوات (أرقام من صفحات القنوات العامة، بتتحدث بـ fetch_stats.py)
+def _ar(n):
+    return f"{n:,}".translate(str.maketrans("0123456789,","٠١٢٣٤٥٦٧٨٩،"))
+_stats_path = os.environ.get("NB_STATS_JSON", "/downloads/nb-tracker-app/channel_stats.json")
+try:
+    _st = json.load(open(_stats_path, encoding="utf-8"))
+except Exception:
+    _st = None
+if os.environ.get("NB_FICTION") == "1":
+    _st = {"asof":"2026-01-01 00:00","channels":[{"name":"قناة تجريبية","handle":"x","owner":"","subs":1,"views":2,"videos":3}]}
+def stats_html():
+    if not _st:
+        return '<div class="callout">تقرير القنوات: الأرقام لسه مجتش.</div>'
+    d = _st["asof"].split(" ")
+    y, mo, da = d[0].split("-")
+    months = ["","يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"]
+    asof = f"{_ar(int(da))} {months[int(mo)]} {_ar(int(y)).replace('،','')} الساعة {d[1]}"
+    out = ['<h2 class="sect"><span class="ic">'+svg('chart')+'</span> أرقام القنوات</h2>']
+    out.append('<p class="asof">'+svg('clock','svg s')+' '+esc(asof)+'</p>')
+    out.append('<div class="chgrid">')
+    for c in [x for x in _st["channels"] if not x["owner"]]:  # ٨ ديسمبر: أرقام قناتي مسعد اتشالت من قسم علاء
+        who = '<span class="who">مسعد — ذاتي</span>' if c["owner"] else ""
+        out.append('<article class="card ch"><div class="hd"><span class="ic">'+svg('play')+'</span><h3>' + esc(c["name"]) + '</h3>' + who + '</div>' +
+            '<div class="stats">'
+            f'<div><span class="si">{svg("users")}</span><b>{_ar(c["subs"])}</b></div>'
+            f'<div><span class="si">{svg("eye")}</span><b>{_ar(c["views"])}</b></div>'
+            f'<div><span class="si">{svg("film")}</span><b>{_ar(c["videos"])}</b></div>'
+            '</div></article>')
+    out.append('</div>')
+    return "".join(out)
+
+# --- تبويب يوتيوب
+yt = [stats_html()]
+for name, handle, url, status, tone, start, done, pending, eta in channels:
+    yt.append(item_card(name, status, tone, url, handle, start, done, pending, eta))
+yt.append('<details class="sched"><summary>'+svg('cal','svg s')+' معلومة ببساطة</summary>' + day_block(ch1) + '</details>')
+yt.append('<details class="sched"><summary>'+svg('cal','svg s')+' حكايات وغرائب</summary>' + day_block(ch2) + '</details>')
+if _vis(masad_yt):
+    yt.append('<h2 class="sect"><span class="ic">👀</span> قنوات مسعد</h2>')
+    for d in _vis(masad_yt):
+        yt.append(item_card(*d[:9], account=(d[9] if len(d)>9 else None), who="مسعد", more=(d[10] if len(d)>10 else None)))
+tab_yt = "".join(yt)
+
+
+MY_TASK_CARD = {
+ "ترتيلفاي: تشغيل المنصة بعد الإصلاح والاختبار": ("شغال","ok","نسخة تجريبية منشورة. فاضل التشغيل النهائي وتفعيل المدفوعات."),
+ "نون: تطوير التطبيق ليكون مناسب للأطفال": ("شغال","ok","تطوير التطبيق ليكون مناسب للأطفال."),
+ "قناتا اليوتيوب: نشر يومي ٦ فيديوهات": ("شغال","ok","فيديو طويل وشورتين كل يوم على كل قناة."),
+ "منصات العمل الحر: تسجيل ومراقبة العروض": ("شغال","ok","تسجيل ومراقبة العروض على منصات العمل الحر."),
+ "متابعة مسعد كل ساعتين": ("شغال","ok","متابعة حالة شغل مسعد كل ساعتين."),
+ "تاريخ افتتاح المكتب يناير ٢٠٢١": ("مستني","wait","مستني مراجعة جوجل."),
+ "ردود جاهزة لعملاء المكتب": ("خلص","ok","٥ ردود جاهزة اتسلمت لنبيل."),
+}
+def my_task_card(n, st):
+    if n in MY_TASK_CARD:
+        badge, tone, desc = MY_TASK_CARD[n]
+    elif n.startswith("خطة الربح"):
+        badge, tone, desc = "شغال — رئيسية", "ok", "المهمة الرئيسية. مسعد بيجهز المسودة، واحنا بنراجع ونضيف تفاصيل تحصيل الفلوس."
+    elif n.startswith("طلبات أبو خليفة"):
+        badge, tone, desc = "مستني", "wait", "الإصلاح في التطبيق اتأكد منك (النسخة 1.2.2 شغالة والأزرار بتستجيب). فاضل إصلاح نفس المشكلة على الموقع نفسه، ومحتاج توكن جيتهاب منك."
+    else:
+        badge, tone, desc = "شغال", "ok", st
+    return (tone, '<article class="card c-' + tone + '"><div class="hd"><span class="ic">' + icon_for(n) + '</span><h3>' + esc("خطة الربح مع مسعد" if n.startswith("خطة الربح") else TITLE.get(n, words(n,4))) + '</h3><span class="pill ' + tone + '">' + esc(badge) + '</span></div><div class="sub2"><span>' + esc(SHORT.get(n, "")) + '</span>' + short_lu(n) + '</div></article>')
+
+
+# --- خطة مسعد (تقريره الذاتي، المضمون زي ما وصل)
+def _tile(ico, num, lab):
+    return f'<div class="tile">{svg(ico)}<b>{num}</b><span>{lab}</span></div>'
+def _chk(items):
+    return '<ul class="chk">' + "".join(f'<li class="{c}">{svg("check" if c=="y" else "hourglass","svg s")}<span>{esc(t)}</span></li>' for c, t in items) + '</ul>'
+def _plan_card(ico, title, chip, tone, body):
+    return (f'<article class="card c-{tone}"><div class="hd"><span class="ic">{svg(ico)}</span><h3>{esc(title)}</h3><span class="pill {tone}">{esc(chip)}</span></div>' + body + '</article>')
+def masad_plan_html():
+    o = ['<h2 class="sect"><span class="ic">'+svg("eye")+'</span> خطة مسعد <span class="who">مسعد · ذاتي</span></h2>']
+    o.append(_plan_card("fb","فيسبوك: مكتب نبيل الكيلاني","الصفحة جاهزة","ok",
+        '<div class="tiles">'+_tile("cal","١٠","بوستات ٨ م، ٥–١٤ ديسمبر")+_tile("clock","١","أسبوعي ١٥ ديسمبر")+_tile("users","٤","جروبات محلية")+'</div>'))
+    o.append(_plan_card("play","يوتيوب: قضايا وحلول","مجدول","wait",
+        '<div class="tiles">'+_tile("film","٦","فيديوهات ٥–١٠")+_tile("bolt","٩","شورتس ٤–١٢")+_tile("hourglass","٢","واقفين ١١–١٢، حد يوتيوب اليومي")+'</div>'))
+    o.append(_plan_card("git","كود شات","شغال","ok",
+        _chk([("y","لينك تحميل"),("w","الإشعارات قيد الربط"),("w","تحسينات السرعة والشكل جارية")])))
+    o.append(_plan_card("work","كاشير","مستني","wait",
+        _chk([("y","الحساب اتعمل"),("y","طلب التفعيل متقدم"),("w","مستني الموافقة")])))
+    o.append(_plan_card("phone","APK","شغالين","ok",
+        _chk([("y","ترتيلفاي"),("y","نون"),("y","تطبيق المكتب")])))
+    o.append(_plan_card("office","شركات القنطرة غرب","رد واحد","ok",
+        _chk([("y","رسائل تعريف للمصانع"),("y","رد واحد واتغطى")])))
+    o.append('<div class="plan-foot"><span>'+svg("eye","svg s")+' ٠ مشاهدات</span><span>'+svg("mail","svg s")+' ٠ استفسارات</span><span>'+svg("clock","svg s")+' التقرير الجاي ٧ ديسمبر ١٠ م</span></div>')
+    return "".join(o)
+
+
+# --- مستجدات ٦ ديسمبر (قرارات نبيل)
+def _lnk(u, t): return f'<div class="item"><a href="{esc(u)}">{esc(t)}</a></div>'
+def news_html():
+    o = ['<h2 class="sect"><span class="ic">'+svg("bolt")+'</span> مستجدات ٦ ديسمبر</h2>']
+    o.append(_plan_card("clock","جدول النشر الجديد","من ٧ ديسمبر","ok",
+        '<div class="tiles">'+_tile("film","١٠ ص","فيديو طويل")+_tile("bolt","١ م","شورت")+_tile("bolt","٥ م","شورت")+_tile("bolt","٩ م","شورت")+'</div>'
+        + _chk([("y","على كل قناة ومنصة، بفاصل ٣–٤ ساعات"),("y","ساري من النهاردة ٧ ديسمبر")])))
+    o.append(_plan_card("play","حالة النشر","مجدول","ok",
+        _chk([("y","مجدول ٧–١٠ ديسمبر على ١٠ ص و١ م و٥ م (توقيت القاهرة)"),("y","١١ ديسمبر على معلومة ببساطة بس (الفيديو الطويل)"),("y","«جبل قاف» القديم خاص مش محذوف"),("w","حكايات ١١ و١٢ ومعلومة ببساطة ١٢ مبنيين ومش مرفوعين لسه"),("w","الرفع مستني دخول بموافقة نبيل الصريحة كل مرة (بكرة)")])
+        + _lnk("https://youtu.be/uauIIwNH5fc","فيديو ١١ ديسمبر الطويل")))
+    o.append(_plan_card("phone","تطبيق أبو خليفة","١.٢.٢","ok",
+        _chk([("y","صفحة التحميل مفتوحة"),("w","جوجل بلاي مؤجل")]) + _lnk("https://abukhalifa-orders.vercel.app/download","صفحة التحميل")))
+    o.append(_plan_card("office","الموقع","لايف","ok",
+        _chk([("y","صفحة «محامي في الإسماعيلية والقنطرة غرب» لايف"),("y","البوابة بأربع لغات"),("y","اللوجو المصحح اتنشر")])
+        + _lnk("https://nabilalkilany.com/ar/ismailia/qantara-gharb/","صفحة القنطرة غرب") + _lnk("https://app.nabilalkilany.com/portal-en","البوابة (إنجليزي)")))
+    o.append(_plan_card("work","الملف التجاري على جوجل","لايف — الاسم الجديد ظاهر","ok",
+        _chk([("y","الاسم الجديد ظاهر على جوجل"),("y","مفيش وقف نشر")])))
+    o.append(_plan_card("money","المدفوعات","الترتيب المقترح","wait",
+        _chk([("y","١) إنستاباي"),("y","٢) فودافون كاش"),("y","٣) كاشير"),("w","باي موب واقف على خطوات نبيل")])))
+    return "".join(o)
+
+# --- تبويب مهام
+now_l, wait_l, done_l = [], [], []
+for n, st in _vis(my_tasks):
+    tone, h = my_task_card(n, st)
+    if st == "خلص": done_l.append(h)
+    elif tone == "wait": wait_l.append(h)
+    else: now_l.append(h)
+for name, status, tone, start, done, pending, eta, mlinks in []:  # ٨ ديسمبر: كروت مهام مسعد اتشالت من عرض قسم علاء
+    links_html = "".join(f'<div class="item"><a href="{esc(u)}">{esc(lb)}</a></div>' for lb, u in mlinks)
+    h = ('<details class="card c-' + tone + '"><summary><div class="hd"><span class="ic">' + icon_for(name) + '</span><h3>' + esc(name) + '</h3><span class="pill ' + tone + '">' + esc(status) + '</span></div><div class="sub2"><span class="who">مسعد · ذاتي</span>' + short_lu(name) + '</div></summary>'
+         + '<div class="more">' + fields_html(start, done, pending, eta) + links_html + '</div></details>')
+    (wait_l if tone == "wait" else now_l).append(h)
+def sec(ico, title, lst, empty):
+    return f'<h2 class="sect"><span class="ic">{ico}</span> {title} <em>{_ar(len(lst))}</em></h2>' + ("".join(lst) if lst else f'<p class="empty">{empty}</p>')
+tab_tasks = news_html() + (sec("🟡","شغال دلوقتي", now_l, "") + sec("⏳","مستني حد", wait_l, "") + sec("✅","خلصت النهاردة", done_l, "—"))
+
+# collapse long notes in all tabs
+import re as _re
+def _fold(h):
+    h = _re.sub(r'<div class="callout">(.*?)</div>', r'<details class="note"><summary>'+svg('info','svg s')+'</summary>\1</details>', h, flags=_re.S)
+    h = _re.sub(r'<p class="lead">(.*?)</p>', r'<details class="note"><summary>'+svg('info','svg s')+'</summary>\1</details>', h, flags=_re.S)
+    h = _re.sub(r'<span class="ic">([^<]{1,4})</span>', lambda m: '<span class="ic">'+svg(EM[m.group(1)])+'</span>' if m.group(1) in EM else m.group(0), h)
+    return h
+tab_tasks = _fold(tab_tasks); tab_platforms = _fold(tab_platforms); tab_dev = _fold(tab_dev); tab_sites = _fold(tab_sites); tab_yt = _fold(tab_yt)
+
+ICONS = {
+ "platforms": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>',
+ "dev": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/></svg>',
+ "yt": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor" stroke="none"/></svg>',
+ "sites": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 4 5.7 4 9s-1.5 6.4-4 9c-2.5-2.6-4-5.7-4-9s1.5-6.4 4-9z"/></svg>',
+ "tasks": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 5.5l1 1 1.8-2M4 11.5l1 1 1.8-2M4 17.5l1 1 1.8-2"/></svg>',
+}
+
+ICONS["edit"] = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h4L20 8l-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>'
+
+def tabbtn(key, label, on):
+    return f'<button class="{"on" if on else ""}" onclick="go(\'t-{key}\',this)">{ICONS[key]}<span>{label}</span></button>'
+
+PAGE = """<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ديوان الكيلاني</title>
+<meta name="theme-color" content="#0E0D0A">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ديوان الكيلاني">
+<link rel="stylesheet" href="style.css">
+<script>try{var t=localStorage.getItem("nbtheme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button id="thm" type="button" aria-label="فاتح / داكن" onclick="tgl()"><svg class="svg moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><svg class="svg sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg></button>
+  <h1>ديوان الكيلاني</h1>
+  <p class="sub">آخر مزامنة: """ + esc(UPDATED) + """</p>
+</header>
+<main>
+<section id="t-platforms" class="tab on">""" + tab_platforms + """</section>
+<section id="t-dev" class="tab">""" + tab_dev + """</section>
+<section id="t-yt" class="tab">""" + tab_yt + """</section>
+<section id="t-sites" class="tab">""" + tab_sites + """</section>
+<section id="t-tasks" class="tab">""" + tab_tasks + """</section>
+</main>
+<footer>آخر مزامنة: """ + esc(UPDATED) + """ — الصفحة بتتراجع كل ساعتين، ولو مفيش نت بتشوف آخر نسخة محفوظة.</footer>
+<nav class="tabbar">
+""" + tabbtn("platforms","المنصات",True) + tabbtn("dev","برمجة",False) + tabbtn("yt","يوتيوب",False) + tabbtn("sites","مواقع",False) + tabbtn("tasks","مهام",False) + """
+</nav>
+<script>
+function tgl(){
+  var r=document.documentElement,c=r.getAttribute("data-theme")||"dark",n=c==="light"?"dark":"light";
+  r.setAttribute("data-theme",n);
+  try{localStorage.setItem("nbtheme",n);}catch(e){}
+  var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute("content",n==="light"?"#F7F3EA":"#0E0D0A");
+}
+(function(){var m=document.querySelector('meta[name=theme-color]');if(m&&document.documentElement.getAttribute("data-theme")==="light")m.setAttribute("content","#F7F3EA");})();
+function go(id,btn){
+  document.querySelectorAll('.tab').forEach(function(s){s.classList.remove('on')});
+  document.getElementById(id).classList.add('on');
+  document.querySelectorAll('.tabbar button').forEach(function(b){b.classList.remove('on')});
+  btn.classList.add('on');
+  window.scrollTo(0,0);
+}
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function(){}); });
+}
+</script>
+</body>
+</html>
+"""
+try:
+    import alaa_edit as _ae
+    _ED = _ae.block()
+except Exception:
+    _ED = ""
+if _ED:
+    PAGE = PAGE.replace('</main>', _ED + '\n</main>', 1)
+    _tb = tabbtn("tasks","مهام",False)
+    if _tb in PAGE:
+        PAGE = PAGE.replace(_tb, _tb + tabbtn("edit","تعديل",False), 1)
+
+if os.environ.get("NB_SECTION") == "meta":
+    import json as _j2
+    def _pl(lst):
+        return [{"name": a[0], "status": a[1], "tone": a[2]} for a in lst]
+    _meta = {
+        "updated": UPDATED,
+        "tasks": len(my_tasks),
+        "tabs": 6,
+        "plats": _pl(platforms) + _pl(service_accounts) + _pl(own_accounts) + _pl(masad_accounts),
+    }
+    open(os.environ.get("NB_META_OUT", "/tmp/nb-meta.json"), "w", encoding="utf-8").write(_j2.dumps(_meta, ensure_ascii=False))
+    raise SystemExit(0)
+if os.environ.get("NB_SECTION") == "masad_seed":
+    import json as _j, masad_page as _mp
+    _out = os.environ.get("NB_SEED_OUT", "/tmp/nb-seed.json")
+    open(_out, "w", encoding="utf-8").write(_j.dumps(_mp.seed(), ensure_ascii=False, indent=1))
+    raise SystemExit(0)
+open("index.html","w",encoding="utf-8").write(PAGE)
+
+CSS = """
+.card .desc{margin:.3rem 0 .1rem;line-height:1.7}
+.stats{display:flex;gap:8px;margin:.5rem 0}
+.stats div{flex:1;text-align:center;background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.2);border-radius:10px;padding:8px 4px}
+.stats b{display:block;font-size:1.15rem;color:#e6c35c}
+.stats span{font-size:.72rem;color:#b9ae90}
+.lu{font-size:.78rem;color:#9a8f73;margin:.25rem 0 .4rem}
+.tasks li{flex-wrap:wrap}
+.tasks li small.lu{flex:0 0 100%;margin:.2rem 0 0}
+:root{--bg:#0E0D0A;--card:#191610;--line:#2E2718;--ink:#EDE6D4;--muted:#A79C85;--gold:#E2BE6B;--amber:#D9A441;--off:#8B8578}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif;line-height:1.7}
+.top{padding:20px 16px 6px;max-width:720px;margin:0 auto}
+h1{font-size:26px;margin:0;color:var(--gold)}
+.sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+main{max-width:720px;margin:0 auto;padding:10px 16px 90px}
+.tab{display:none}
+.tab.on{display:block}
+h2.sect{font-size:17px;margin:18px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);color:var(--gold)}
+h3{font-size:16px;margin:0}
+.lead{color:var(--muted);font-size:13.5px;margin:0 0 12px}
+.card{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:13px 14px;margin:0 0 12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pill{font-size:12px;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:rgba(226,190,107,.14);color:var(--gold)}
+.pill.wait{background:rgba(217,164,65,.12);color:var(--amber)}
+.pill.off{background:rgba(139,133,120,.16);color:var(--off)}
+.meta{font-size:13.5px;color:var(--muted);margin:6px 0 0;word-break:break-word}
+.note{font-size:14px;color:var(--muted);margin:8px 0 0}
+a{color:var(--gold)}
+.fields{margin:10px 0 0;border-top:1px solid var(--line)}
+.fields>div{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.fields>div:last-child{border-bottom:0}
+.fields dt{flex:0 0 76px;font-size:12.5px;color:var(--gold);padding-top:1px}
+.fields dd{margin:0;font-size:14px;color:var(--ink)}
+.done{margin:0;padding:0;list-style:none}
+.done li{padding-right:18px;position:relative}
+.done li:before{content:"✓";color:var(--gold);position:absolute;right:0;font-weight:700}
+.who{display:inline-block;font-size:11.5px;font-weight:700;color:#0E0D0A;background:var(--gold);padding:2px 10px;border-radius:999px;margin-top:7px}
+.pwbtn{display:block;text-align:center;margin-top:10px;padding:10px;border-radius:12px;background:rgba(226,190,107,.12);border:1px solid var(--line);color:var(--gold);text-decoration:none;font-size:14px}
+.pwbtn small{color:var(--muted)}
+.callout{border:1px solid var(--line);background:#141109;border-radius:14px;padding:12px 14px;font-size:13.5px;color:var(--muted);margin:0 0 12px}
+.callout strong{color:var(--ink)}
+.callout a{color:var(--gold)}
+.tasks{list-style:none;padding:0;margin:0}
+.tasks li{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+.tasks em{color:var(--muted);font-style:normal;font-size:13.5px}
+.sched{margin:0 0 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:10px 14px}
+.sched summary{cursor:pointer;color:var(--gold);font-size:14.5px}
+.days{display:grid;gap:10px;margin-top:10px}
+.day{border:1px solid var(--line);background:#141109;border-radius:12px;padding:10px 12px}
+.day .row{margin-bottom:4px}
+.item{display:flex;flex-direction:column;gap:1px;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}
+.item:first-of-type{border-top:0}
+.item a{font-size:12.5px;word-break:break-all;color:var(--muted)}
+footer{max-width:720px;margin:0 auto;padding:0 16px 110px;color:var(--muted);font-size:12.5px}
+.tabbar{position:fixed;bottom:0;left:0;right:0;display:flex;gap:3px;background:rgba(20,17,10,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:10;box-shadow:0 -6px 24px rgba(0,0,0,.45)}
+.tabbar button{flex:1;background:none;border:0;color:var(--muted);font-family:inherit;font-size:11.5px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 0 6px;cursor:pointer;border-radius:12px;transition:color .15s,background .15s;position:relative}
+.tabbar button svg{width:22px;height:22px}
+.tabbar button.on{color:var(--gold);background:rgba(226,190,107,.13)}
+.tabbar button.on:before{content:"";position:absolute;top:-9px;right:22%;left:22%;height:2.5px;border-radius:2px;background:var(--gold)}
+@media (min-width:700px){.days{grid-template-columns:1fr 1fr}}
+"""
+CSS += """
+
+html{font-size:19px}
+body{font-size:1rem;line-height:1.6}
+main{padding:8px 14px 100px}
+h1{font-size:1.7rem}
+.sub{font-size:.8rem}
+h2.sect{font-size:1.15rem;margin:22px 0 10px;border:0;display:flex;align-items:center;gap:8px}
+h2.sect em{font-style:normal;font-size:.8rem;background:rgba(226,190,107,.16);color:var(--gold);border-radius:999px;padding:0 9px}
+.card{padding:11px 14px;margin:0 0 9px;border-radius:16px}
+.top1{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.pill{font-size:.85rem;font-weight:700;padding:4px 14px}
+.pill.ok{background:rgba(226,190,107,.25);color:#F3D589}
+.pill.wait{background:rgba(217,130,65,.25);color:#F0A468}
+.pill.off{background:rgba(139,133,120,.25);color:#C9C3B5}
+.top1 .lu{font-size:.68rem;color:#9a8f73;margin:0}
+h3{font-size:1.02rem;line-height:1.4;margin:2px 0}
+.one{font-size:.88rem;color:var(--muted);margin:2px 0 0;line-height:1.55}
+.card .meta{font-size:.9rem}
+.more{margin-top:8px;border-top:1px solid var(--line)}
+.more summary{cursor:pointer;color:var(--gold);font-size:.85rem;padding:8px 0 2px;list-style:none}
+.more summary:before{content:"◂ "}
+.more[open] summary:before{content:"▾ "}
+.fields dt{font-size:.8rem;flex:0 0 5rem}.fields dd{font-size:.9rem}
+details.note{margin:0 0 10px;font-size:.8rem;color:var(--muted)}
+details.note summary{cursor:pointer;color:var(--muted);font-size:.8rem}
+.asof{font-size:.75rem;color:#9a8f73;margin:-4px 0 10px}
+.chgrid{display:grid;grid-template-columns:1fr;gap:10px}
+.card.ch{margin:0}
+.stats{display:flex;gap:8px;margin:.5rem 0 0}
+.stats div{padding:10px 2px}
+.stats b{font-size:1.6rem;line-height:1.2;color:#F3D589}
+.stats span{font-size:.8rem;color:#c9bfa3}
+.empty{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+.tabbar button{font-size:.7rem}
+
+.hd{display:flex;align-items:center;gap:10px}
+.hd h3{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1rem}
+.ic{display:inline-flex;align-items:center;justify-content:center;width:2.1rem;height:2.1rem;border-radius:12px;background:rgba(226,190,107,.12);font-size:1.15rem;flex:none}
+h2.sect .ic{width:1.9rem;height:1.9rem;font-size:1rem}
+.pill{font-size:.78rem;padding:3px 11px;flex:none}
+.card{border-right:5px solid var(--gold)}
+.card.c-wait{border-right-color:#F0A468}
+.card.c-off{border-right-color:#8B8578}
+.sub2{display:flex;justify-content:space-between;align-items:center;margin:4px 0 0 0;padding-right:calc(2.1rem + 10px);font-size:.85rem;color:var(--muted)}
+.sub2 .lu,.top1 .lu{font-size:.7rem;color:#9a8f73;margin:0}
+.who{font-size:.68rem;margin-top:0;padding:1px 9px}
+.bar{height:9px;border-radius:9px;background:rgba(255,255,255,.08);margin:8px 0 2px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#B8902F,#F3D589);border-radius:9px}
+.barn{font-size:.72rem;color:var(--muted)}
+.card.ch .hd{margin-bottom:2px}
+.stats{margin-top:.55rem}
+.stats div{display:flex;flex-direction:column;align-items:center;gap:0;padding:8px 2px}
+.stats .si{font-size:1.25rem}
+.stats b{font-size:1.55rem}
+.asof{font-size:.72rem;margin:-2px 0 8px}
+details.note{display:inline-block;margin:0 0 6px}
+details.note[open]{display:block;font-size:.8rem}
+.more summary{font-size:.8rem;padding:6px 0 0}
+.tabbar button svg{width:24px;height:24px}
+.svg{width:1.2rem;height:1.2rem;display:block}
+.svg.s{width:.85rem;height:.85rem;display:inline-block;vertical-align:-2px}
+.ic{color:var(--gold)}
+.stats .si{color:var(--gold)}.stats .si .svg{width:1.3rem;height:1.3rem}
+.lu{display:inline-flex;align-items:center;gap:3px}
+.pwbtn .svg{display:inline-block}
+.more summary,details.note summary{display:flex;align-items:center;gap:6px}
+.more summary:before,.more[open] summary:before{content:none}
+.more summary:after{content:"▾";color:var(--gold)}
+details.note summary{list-style:none}
+details.card>summary{list-style:none;cursor:pointer}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>.more{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}
+.hd h3{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+details.card[open]{border-color:#4a3d1c}
+.card{margin-bottom:8px}
+.tiles{display:flex;gap:7px;margin-top:9px}
+.tile{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px;background:rgba(226,190,107,.08);border:1px solid rgba(226,190,107,.2);border-radius:12px;padding:8px 3px;color:var(--gold)}
+.tile .svg{width:1.15rem;height:1.15rem}
+.tile b{font-size:1.5rem;line-height:1.2;color:#F3D589}
+.tile span{font-size:.68rem;color:#c9bfa3;line-height:1.35}
+.chk{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px}
+.chk li{display:flex;align-items:center;gap:8px;font-size:.88rem}
+.chk li.y{color:var(--gold)}.chk li.w{color:#F0A468}
+.chk li span{color:var(--ink)}
+.plan-foot{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.75rem;color:var(--muted);margin:2px 0 8px}
+.plan-foot span{display:inline-flex;gap:4px;align-items:center}
+h2.sect .who{margin-right:auto}.chgrid{margin-bottom:12px}
+.top{position:relative}
+#thm{position:absolute;left:14px;top:18px;width:2.6rem;height:2.6rem;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--gold);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+#thm .svg{width:1.3rem;height:1.3rem}
+#thm .sun{display:none}
+html[data-theme=light] #thm .sun{display:block}
+html[data-theme=light] #thm .moon{display:none}
+html[data-theme=light]{--bg:#F7F3EA;--card:#FFFFFF;--line:#E3D8BF;--ink:#241E10;--muted:#5E543D;--gold:#7A5710;--amber:#A5500D;--off:#5E5A50}
+html[data-theme=light] body{background:#F7F3EA;color:#241E10}
+html[data-theme=light] .callout,html[data-theme=light] .day{background:#FBF8F0}
+html[data-theme=light] .pill.ok{background:rgba(160,120,30,.18);color:#6B4A08}
+html[data-theme=light] .pill.wait{background:rgba(200,100,30,.16);color:#9A4608}
+html[data-theme=light] .pill.off{background:rgba(90,90,80,.15);color:#4a463d}
+html[data-theme=light] .who{background:#EAD9A0;color:#3a2b06}
+html[data-theme=light] .ic{background:rgba(160,120,30,.14);color:#7A5710}
+html[data-theme=light] .card.c-wait{border-right-color:#C8641E}
+html[data-theme=light] .stats div,html[data-theme=light] .tile{background:#FBF4E0;border-color:#E3D2A0}
+html[data-theme=light] .stats b,html[data-theme=light] .tile b{color:#6B4A08}
+html[data-theme=light] .stats span,html[data-theme=light] .tile span{color:#5E543D}
+html[data-theme=light] .stats .si{color:#7A5710}
+html[data-theme=light] .chk li.w{color:#9A4608}
+html[data-theme=light] .chk li span{color:#241E10}
+html[data-theme=light] .sub2 .lu,html[data-theme=light] .top1 .lu,html[data-theme=light] .asof,html[data-theme=light] .lu{color:#6b614c}
+html[data-theme=light] .bar{background:rgba(0,0,0,.09)}
+html[data-theme=light] .bar i{background:linear-gradient(90deg,#8A6410,#C9A23A)}
+html[data-theme=light] details.card[open]{border-color:#CDB879}
+html[data-theme=light] .tabbar{background:rgba(255,255,255,.94)}
+html[data-theme=light] .pwbtn{background:#FBF4E0;color:#6B4A08}
+html[data-theme=light] .pwbtn small{color:#5E543D}
+html[data-theme=light] h1{color:#6B4A08}
+html[data-theme=light] h2.sect{color:#6B4A08}
+html[data-theme=light] h2.sect em{background:rgba(160,120,30,.16);color:#6B4A08}
+html[data-theme=light] .item a{color:#5E543D}
+html[data-theme=light] .done li:before{color:#7A5710}
+html[data-theme=light] .fields dt{color:#7A5710}
+html[data-theme=light] .tabbar button.on{background:rgba(160,120,30,.14)}
+""" 
+open("style.css","w",encoding="utf-8").write(CSS)
+
+manifest = {
+  "name": "ديوان الكيلاني",
+  "short_name": "ديوان الكيلاني",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0E0D0A",
+  "theme_color": "#0E0D0A",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+  ],
+}
+open("manifest.webmanifest","w",encoding="utf-8").write(json.dumps(manifest, ensure_ascii=False, indent=2))
+
+sw = """const CACHE = 'nb-tracker-v5';
+const ASSETS = ['./', './index.html', './style.css', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(
+    caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
+      const copy = res.clone();
+      caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+      return res;
+    }).catch(() => caches.match('./index.html')))
+  );
+});
+"""
+open("sw.js","w",encoding="utf-8").write(sw)

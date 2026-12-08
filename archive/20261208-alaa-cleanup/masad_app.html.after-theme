@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ديوان الكيلاني — قسم مسعد</title>
+<meta name="theme-color" content="#0E0D0A">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css">
+<style>
+.bar2{display:flex;gap:8px;align-items:center;margin:10px 0 4px;flex-wrap:wrap}
+.bar2 button{padding:9px 14px;font-size:14px;font-weight:600;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+.bar2 button.main{background:var(--gold);border-color:var(--gold);color:#0E0D0A}
+.state{font-size:12.5px;color:var(--muted);margin:0 0 8px}
+.act{display:flex;gap:8px;margin-top:10px}
+.act button{flex:1;padding:9px;font-size:13.5px;font-weight:600;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}
+.act button.del{color:#D98A65;border-color:rgba(217,138,101,.35)}
+#form{position:fixed;inset:0;background:rgba(8,7,5,.72);display:none;align-items:flex-end;z-index:50}
+#form.on{display:flex}
+#form .sheet{width:100%;background:var(--bg);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px;max-height:88vh;overflow:auto}
+#form h3{margin:0 0 12px;font-size:17px;color:var(--gold)}
+#form label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+#form input,#form textarea,#form select{width:100%;box-sizing:border-box;padding:12px;font-size:15px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--text);font-family:inherit}
+#form textarea{min-height:78px;resize:vertical}
+#form .row2{display:flex;gap:10px}
+#form .row2>div{flex:1}
+#form .btns{display:flex;gap:10px;margin-top:16px}
+#form .btns button{flex:1;padding:13px;font-size:15px;font-weight:600;border-radius:12px;border:0;cursor:pointer}
+#form .save{background:var(--gold);color:#0E0D0A}
+#form .cancel{background:var(--card);color:var(--muted);border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>ديوان الكيلاني</h1>
+  <p class="sub">قسم مسعد · بيتحدّث من هنا</p>
+  <button id='thm' type='button' aria-label='تبديل الوضع'><span class='moon'>🌙</span><span class='sun'>☀️</span></button>
+</header>
+<main>
+  <div class="bar2">
+    <button class="main" onclick="openForm('task')">+ مهمة</button>
+    <button onclick="openForm('plat')">+ منصة</button>
+    <button onclick="reload()">تحديث</button>
+  </div>
+  <p class="state" id="state">بيفتح...</p>
+  <div id="list"></div>
+</main>
+<footer>قسم مسعد — التعديلات بتتحفظ على السيرفر وتظهر لأي حد بيدخل القسم.</footer>
+<div id="form" onclick="if(event.target===this)closeForm()">
+  <div class="sheet">
+    <h3 id="ftitle">إضافة</h3>
+    <label>الاسم</label><input id="f-name" type="text">
+    <label>الحالة</label><input id="f-status" type="text" placeholder="مثال: شغال / مستني حد / خلص">
+    <div class="row2">
+      <div><label>الشكل</label><select id="f-tone"><option value="ok">تمام</option><option value="wait">مستني</option><option value="off">متوقف</option></select></div>
+      <div><label>القسم</label><select id="f-group"><option>مهامي</option><option>حساباتي ومنصاتي</option><option>قنواتي</option><option>مشاريعي</option><option>مواقع وصفحات</option></select></div>
+    </div>
+    <label>ملاحظات</label><textarea id="f-note"></textarea>
+    <label>لينك (اختياري)</label><input id="f-url" type="url" dir="ltr">
+    <div class="btns"><button class="save" onclick="saveForm()">حفظ</button><button class="cancel" onclick="closeForm()">إلغاء</button></div>
+  </div>
+</div>
+<script>
+var API = "__API__";
+var TOKEN = "__TOKEN__";
+var VERSION = "__VERSION__";
+var SEED = __SEED__;
+var items = [], editing = null, editType = 'task', online = false;
+function el(id){ return document.getElementById(id); }
+function fmt(s){
+  if (!s) return '—';
+  var d = new Date(s);
+  if (isNaN(d.getTime())) return s;
+  try { return d.toLocaleString('ar-EG', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }); }
+  catch (e) { return s.slice(0, 16).replace('T', ' '); }
+}
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+var GROUPS = ["مهامي","حساباتي ومنصاتي","قنواتي","مشاريعي","مواقع وصفحات"];
+function setState(t){ el('state').textContent = t; }
+function render(){
+  var out = '';
+  var groups = GROUPS.slice();
+  items.forEach(function(it){ if (groups.indexOf(it.group) < 0) groups.push(it.group); });
+  groups.forEach(function(g){
+    var list = items.filter(function(it){ return it.group === g; });
+    if (!list.length) return;
+    out += '<h2 class="sect">' + esc(g) + ' <em>' + list.length + '</em></h2>';
+    list.forEach(function(it){
+      out += '<article class="card c-' + (it.tone || 'ok') + '">'
+        + '<div class="hd"><h3>' + esc(it.name) + '</h3><span class="pill ' + (it.tone || 'ok') + '">' + esc(it.status || '') + '</span></div>'
+        + (it.note ? '<p class="meta">' + esc(it.note) + '</p>' : '')
+        + (it.url ? '<p class="meta"><a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.urlLabel || it.url) + '</a></p>' : '')
+        + (it.updated ? '<p class="meta lu">آخر تحديث: ' + esc(fmt(it.updated)) + '</p>' : '')
+        + '<div class="act"><button onclick="edit(\'' + it.id + '\')">تعديل</button><button class="del" onclick="del(\'' + it.id + '\')">حذف</button></div>'
+        + '</article>';
+    });
+  });
+  if (!items.length) out = '<p class="empty">مفيش حاجة لسه. اضغط «+ مهمة» أو «+ منصة».</p>';
+  el('list').innerHTML = out;
+}
+function load(data){
+  items = (data && data.items) ? data.items : [];
+  if (!items.length) { items = SEED.slice(); save(true); }
+  render();
+}
+function reload(){
+  setState('بيحدّث...');
+  fetch(API + '?t=' + Date.now(), { cache: 'no-store' })
+    .then(function(r){ if (!r.ok) throw 0; return r.json(); })
+    .then(function(d){ online = true; load(d); setState('متصل · آخر تعديل: ' + fmt(d.updated)); })
+    .catch(function(){ online = false; items = items.length ? items : SEED.slice(); render(); setState('مفيش اتصال بالسيرفر — اللي بتشوفه آخر نسخة معروفة، والتعديل مش هيتحفظ.'); });
+}
+function save(silent){
+  var body = JSON.stringify({ items: items });
+  var stamp = null;
+  return fetch(API, { method: 'PUT', headers: { 'content-type': 'application/json', 'x-token': TOKEN }, body: body })
+    .then(function(r){ if (!r.ok) throw 0; return r.json(); })
+    .then(function(d){ stamp = d.updated;
+      return fetch(API + '?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ if (!r.ok) throw 0; return r.json(); });
+    })
+    .then(function(chk){
+      var same = chk && Array.isArray(chk.items) && chk.items.length === items.length && chk.updated === stamp;
+      online = true;
+      if (!silent) setState(same ? ('اتحفظ ✓ واتأكد · ' + fmt(stamp)) : 'الحفظ مش متأكد — اضغط «تحديث» وشوف اللي اتكتب.');
+    })
+    .catch(function(){ online = false; setState('مش قادر يحفظ دلوقتي. اتأكد من النت وجرب تاني.'); });
+}
+function openForm(type, it){
+  editType = type; editing = it || null;
+  el('ftitle').textContent = (it ? 'تعديل: ' + it.name : (type === 'task' ? 'مهمة جديدة' : 'منصة جديدة'));
+  el('f-name').value = it ? it.name : '';
+  el('f-status').value = it ? (it.status || '') : (type === 'task' ? 'شغال' : 'مسجل');
+  el('f-tone').value = it ? (it.tone || 'ok') : 'ok';
+  el('f-group').value = it ? it.group : (type === 'task' ? 'مهامي' : 'حساباتي ومنصاتي');
+  el('f-note').value = it ? (it.note || '') : '';
+  el('f-url').value = it ? (it.url || '') : '';
+  el('form').classList.add('on');
+  setTimeout(function(){ el('f-name').focus(); }, 50);
+}
+function closeForm(){ el('form').classList.remove('on'); editing = null; }
+function saveForm(){
+  var name = el('f-name').value.trim();
+  if (!name) { el('f-name').focus(); return; }
+  var data = {
+    name: name, status: el('f-status').value.trim(), tone: el('f-tone').value,
+    group: el('f-group').value, note: el('f-note').value.trim(), url: el('f-url').value.trim(),
+    type: editing ? editing.type : editType, updated: new Date().toISOString().slice(0,10)
+  };
+  if (editing) { for (var k in data) editing[k] = data[k]; }
+  else { data.id = 'i' + Date.now(); data.urlLabel = data.url; items.push(data); }
+  closeForm(); render(); save();
+}
+function edit(id){ var it = items.filter(function(x){ return x.id === id; })[0]; if (it) openForm(it.type, it); }
+function del(id){
+  if (!confirm('تحذف «' + (items.filter(function(x){ return x.id === id; })[0] || {}).name + '»؟')) return;
+  items = items.filter(function(x){ return x.id !== id; });
+  render(); save();
+}
+render();
+reload();
+(function(){var k='diwan-theme';if(localStorage.getItem(k)==='light')document.documentElement.setAttribute('data-theme','light');var b=document.getElementById('thm');if(b)b.onclick=function(){var l=document.documentElement.getAttribute('data-theme')==='light';if(l){document.documentElement.removeAttribute('data-theme');localStorage.setItem(k,'dark');}else{document.documentElement.setAttribute('data-theme','light');localStorage.setItem(k,'light');}};})();
+</script>
+</body>
+</html>
