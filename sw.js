@@ -1,4 +1,4 @@
-const CACHE = 'nb-seal-r52';
+const CACHE = 'nb-seal-r53';
 const ASSETS = ['./', './index.html', './alaa.js', './masad.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
