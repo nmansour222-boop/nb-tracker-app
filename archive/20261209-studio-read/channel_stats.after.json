@@ -1,0 +1,57 @@
+{
+ "asof": "2026-12-09 08:56",
+ "channels": [
+  {
+   "name": "معلومة ببساطة",
+   "handle": "MalomaBasata",
+   "owner": "",
+   "subs": 5,
+   "views": 2370,
+   "videos": 32,
+   "studio": {
+    "asof_label": "٩ ديسمبر ١٠:٢١ ص",
+    "subs": 5,
+    "subs_new": 0,
+    "views7": 220,
+    "views48": 2290,
+    "watch_h": 1.2,
+    "videos": 32,
+    "videos_asof_label": "ليلة ٨ ديسمبر ١١:٢٧ م"
+   }
+  },
+  {
+   "name": "حكايات وغرائب",
+   "handle": "HekayatGharaib",
+   "owner": "",
+   "subs": 3,
+   "views": 2872,
+   "videos": 31,
+   "studio": {
+    "asof_label": "٩ ديسمبر ١٠:٢٢ ص",
+    "subs": 3,
+    "subs_new": 1,
+    "views7": 1000,
+    "views48": 1114,
+    "watch_h": 1.4,
+    "videos": 31,
+    "videos_asof_label": "ليلة ٨ ديسمبر ١١:٢٧ م"
+   }
+  },
+  {
+   "name": "حكاية مشروع",
+   "handle": "HekayatMashrou",
+   "owner": "مسعد",
+   "subs": 4,
+   "views": 451,
+   "videos": 29
+  },
+  {
+   "name": "مصري",
+   "handle": "MasryLandmarks",
+   "owner": "مسعد",
+   "subs": 22,
+   "views": 2924,
+   "videos": 24
+  }
+ ]
+}
