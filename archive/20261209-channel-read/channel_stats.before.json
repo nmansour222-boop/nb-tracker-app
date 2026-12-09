@@ -1,0 +1,37 @@
+{
+ "asof": "2026-12-07 22:44",
+ "channels": [
+  {
+   "name": "معلومة ببساطة",
+   "handle": "MalomaBasata",
+   "owner": "",
+   "subs": 5,
+   "views": 2358,
+   "videos": 29
+  },
+  {
+   "name": "حكايات وغرائب",
+   "handle": "HekayatGharaib",
+   "owner": "",
+   "subs": 3,
+   "views": 1840,
+   "videos": 28
+  },
+  {
+   "name": "حكاية مشروع",
+   "handle": "HekayatMashrou",
+   "owner": "مسعد",
+   "subs": 3,
+   "views": 298,
+   "videos": 27
+  },
+  {
+   "name": "مصري",
+   "handle": "MasryLandmarks",
+   "owner": "مسعد",
+   "subs": 22,
+   "views": 2810,
+   "videos": 22
+  }
+ ]
+}
